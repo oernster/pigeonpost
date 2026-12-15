@@ -8,7 +8,7 @@ How to set up, run, test, build and package PigeonPost from source.
 |---|---|---|
 | Go | the `go` directive in `go.mod` | Its `toolchain` line names the first release carrying the standard-library security fixes the code needs; an older Go downloads it on first build (Go's default `GOTOOLCHAIN=auto`). |
 | Node.js | the floor jsdom's `engines` field declares | jsdom is the front-end test runner's DOM, so its floor is the project's. Ships with npm. |
-| Wails CLI | the Wails module version in `go.mod` | `go install github.com/wailsapp/wails/v2/cmd/wails@<that version>`. Needed for `build.ps1` and `wails dev`; the macOS and Linux scripts run the pinned version themselves. |
+| Wails CLI | the Wails module version in `go.mod` | `go install github.com/wailsapp/wails/v2/cmd/wails@<that version>`. Needed only for `wails dev` and `wails doctor`; `build.ps1`, `builddmg.sh` and `build_flatpak.sh` run the pinned version themselves through `go run`. |
 | WebView2 runtime | current | Pre-installed on Windows 11. Wails uses the system WebView. |
 | PowerShell | 7+ | For `build.ps1` and `test.ps1` on Windows. |
 
@@ -180,15 +180,17 @@ Build the application and the bespoke installer:
 
 `build.ps1` runs in order:
 
-1. generate icons (`tools/genicons`);
-2. version the site's stylesheet and script links by content (`tools/stampassets`, which stops the
+1. read the Wails module version from `go.mod`; every Wails step below runs that exact CLI through
+   `go run` rather than an installed one. A Wails step that fails stops the build;
+2. generate icons (`tools/genicons`);
+3. version the site's stylesheet and script links by content (`tools/stampassets`, which stops the
    build if a page links a file that is missing);
-3. `wails build` the app;
-4. zip `build/bin` as `installer/payload.zip`;
-5. `wails build` the installer under `installer/`, which embeds that payload and is stamped with the
+4. `wails build` the app;
+5. zip `build/bin` as `installer/payload.zip`;
+6. `wails build` the installer under `installer/`, which embeds that payload and is stamped with the
    version read from `VERSION`;
-6. copy the setup program to `dist-installer/`;
-7. put the tiny empty-zip placeholder back in `installer/payload.zip`, so `go build ./...` keeps working
+7. copy the setup program to `dist-installer/`;
+8. put the tiny empty-zip placeholder back in `installer/payload.zip`, so `go build ./...` keeps working
    without a full build.
 
 The installer is a Wails app so it shares the application's WebView and dark theme; it supports

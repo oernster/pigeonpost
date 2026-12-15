@@ -17,12 +17,24 @@ Set-Location $root
 $version = (Get-Content (Join-Path $root 'VERSION')).Trim()
 Write-Host "Building PigeonPost $version"
 
+# The Wails CLI runs at the version go.mod pins for the Wails module, never whatever happens to be
+# installed: a CLI ahead of or behind the module generates bindings and runtime glue for a different
+# release. go run fetches and caches that exact version, so nothing is installed globally.
+$wailsVersion = (go list -m -f '{{.Version}}' github.com/wailsapp/wails/v2)
+if ($LASTEXITCODE -ne 0 -or -not $wailsVersion) { throw 'go.mod names no github.com/wailsapp/wails/v2 version' }
+$wailsVersion = $wailsVersion.Trim()
+
+function Invoke-Wails {
+    go run "github.com/wailsapp/wails/v2/cmd/wails@$wailsVersion" @args
+    if ($LASTEXITCODE -ne 0) { throw "wails $($args -join ' ') failed with exit code $LASTEXITCODE" }
+}
+
 Write-Host 'Generating icons from pigeonpost.png...'
 go run ./tools/genicons
 go run ./tools/stampassets; if ($LASTEXITCODE -ne 0) { throw "stampassets failed with exit code $LASTEXITCODE" }
 
-Write-Host 'Building application (wails)...'
-wails build
+Write-Host "Building application (wails $wailsVersion)..."
+Invoke-Wails build
 
 if ($SkipInstaller) {
     Write-Host 'Done: build/bin/PigeonPost.exe'
@@ -34,10 +46,10 @@ $payload = Join-Path $root 'installer/payload.zip'
 if (Test-Path $payload) { Remove-Item $payload }
 Compress-Archive -Path (Join-Path $root 'build/bin/*') -DestinationPath $payload
 
-Write-Host 'Building installer (wails)...'
+Write-Host "Building installer (wails $wailsVersion)..."
 Push-Location (Join-Path $root 'installer')
 try {
-    wails build -ldflags "-X main.appVersion=$version"
+    Invoke-Wails build -ldflags "-X main.appVersion=$version"
 } finally {
     Pop-Location
 }
