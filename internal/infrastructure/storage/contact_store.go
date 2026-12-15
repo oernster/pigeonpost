@@ -3,6 +3,7 @@ package storage
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 
 	"github.com/oernster/pigeonpost/internal/domain"
@@ -10,21 +11,31 @@ import (
 
 // contactRow holds a contact's base columns before its emails, phones and addresses are attached.
 type contactRow struct {
-	id, uid, formattedName, given, family, org, title, note, birthday string
+	id, uid, formattedName, given, family, org, title, note, birthday, passthrough string
+}
+
+// contactSelect is the base-column read both contact queries share; scanContactRow reads one of its rows.
+const contactSelect = `SELECT id, uid, formatted_name, given_name, family_name, organization, title, note,
+		birthday, vcard_passthrough FROM contact `
+
+// scanContactRow reads the columns contactSelect names, in its order.
+func scanContactRow(row scanner) (contactRow, error) {
+	var b contactRow
+	err := row.Scan(&b.id, &b.uid, &b.formattedName, &b.given, &b.family, &b.org, &b.title, &b.note,
+		&b.birthday, &b.passthrough)
+	return b, err
 }
 
 // ListContacts returns every contact with its emails, phones and addresses, ordered by formatted name.
 func (s *Store) ListContacts(ctx context.Context) ([]domain.Contact, error) {
-	rows, err := s.db.QueryContext(ctx,
-		`SELECT id, uid, formatted_name, given_name, family_name, organization, title, note, birthday
-		 FROM contact ORDER BY formatted_name;`)
+	rows, err := s.db.QueryContext(ctx, contactSelect+"ORDER BY formatted_name;")
 	if err != nil {
 		return nil, fmt.Errorf("query contacts: %w", err)
 	}
 	var bases []contactRow
 	for rows.Next() {
-		var b contactRow
-		if err := rows.Scan(&b.id, &b.uid, &b.formattedName, &b.given, &b.family, &b.org, &b.title, &b.note, &b.birthday); err != nil {
+		b, err := scanContactRow(rows)
+		if err != nil {
 			_ = rows.Close()
 			return nil, fmt.Errorf("scan contact: %w", err)
 		}
@@ -50,15 +61,25 @@ func (s *Store) ListContacts(ctx context.Context) ([]domain.Contact, error) {
 
 // GetContact returns one contact by id, with its emails and phones.
 func (s *Store) GetContact(ctx context.Context, id string) (domain.Contact, error) {
-	var b contactRow
-	err := s.db.QueryRowContext(ctx,
-		`SELECT id, uid, formatted_name, given_name, family_name, organization, title, note, birthday
-		 FROM contact WHERE id = ?;`, id).
-		Scan(&b.id, &b.uid, &b.formattedName, &b.given, &b.family, &b.org, &b.title, &b.note, &b.birthday)
+	b, err := scanContactRow(s.db.QueryRowContext(ctx, contactSelect+"WHERE id = ?;", id))
 	if err != nil {
 		return domain.Contact{}, fmt.Errorf("get contact %q: %w", id, err)
 	}
 	return s.assembleContact(ctx, b)
+}
+
+// ContactPassthrough returns a stored contact's passthrough; empty when no contact has the id, since a
+// save naming an id the store has not seen is a new contact rather than a fault.
+func (s *Store) ContactPassthrough(ctx context.Context, id string) (string, error) {
+	var passthrough string
+	err := s.db.QueryRowContext(ctx, "SELECT vcard_passthrough FROM contact WHERE id = ?;", id).Scan(&passthrough)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", nil
+	}
+	if err != nil {
+		return "", fmt.Errorf("contact passthrough %q: %w", id, err)
+	}
+	return passthrough, nil
 }
 
 // assembleContact loads a contact's emails, phones and addresses and rebuilds the validated domain
@@ -79,7 +100,7 @@ func (s *Store) assembleContact(ctx context.Context, b contactRow) (domain.Conta
 	c, err := domain.NewContact(domain.ContactInput{
 		ID: b.id, UID: b.uid, FormattedName: b.formattedName, GivenName: b.given,
 		FamilyName: b.family, Organization: b.org, Title: b.title, Note: b.note, Birthday: b.birthday,
-		Emails: emails, Phones: phones, Addresses: addresses,
+		Emails: emails, Phones: phones, Addresses: addresses, Passthrough: b.passthrough,
 	})
 	if err != nil {
 		return domain.Contact{}, fmt.Errorf("rebuild contact %q: %w", b.id, err)
@@ -143,14 +164,15 @@ func (s *Store) contactAddresses(ctx context.Context, contactID string) ([]domai
 func (s *Store) SaveContact(ctx context.Context, c domain.Contact) error {
 	return s.inTx(ctx, func(tx *sql.Tx) error {
 		if _, err := tx.ExecContext(ctx,
-			`INSERT INTO contact (id, uid, formatted_name, given_name, family_name, organization, title, note, birthday)
-			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+			`INSERT INTO contact (id, uid, formatted_name, given_name, family_name, organization, title, note, birthday,
+			     vcard_passthrough)
+			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 			 ON CONFLICT(id) DO UPDATE SET uid = excluded.uid, formatted_name = excluded.formatted_name,
 			     given_name = excluded.given_name, family_name = excluded.family_name,
 			     organization = excluded.organization, title = excluded.title, note = excluded.note,
-			     birthday = excluded.birthday;`,
+			     birthday = excluded.birthday, vcard_passthrough = excluded.vcard_passthrough;`,
 			c.ID(), c.UID(), c.FormattedName(), c.GivenName(), c.FamilyName(),
-			c.Organization(), c.Title(), c.Note(), c.Birthday()); err != nil {
+			c.Organization(), c.Title(), c.Note(), c.Birthday(), c.Passthrough()); err != nil {
 			return fmt.Errorf("save contact %q: %w", c.ID(), err)
 		}
 		if _, err := tx.ExecContext(ctx, "DELETE FROM contact_email WHERE contact_id = ?;", c.ID()); err != nil {

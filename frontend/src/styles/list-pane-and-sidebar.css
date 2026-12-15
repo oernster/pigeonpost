@@ -1,0 +1,289 @@
+/* The watermark: the application's own icon, centred behind the message list and behind the reader. It
+   used to be a 61px picture in the corner of the title bar, where it repeated what the window title
+   already says in text while taking room from the controls; here it is the largest thing on screen and
+   the two panes the user actually works in carry it.
+
+   It is painted by a pseudo-element rather than a background-image on the pane, because a background
+   cannot be faded on its own: opacity on the pane would take the message rows down with it. isolation is
+   what makes the negative z-index safe. The pane creates a stacking context, so the mark is painted after
+   the pane's own background and before every in-flow child of it; it stays inside the pane too. Without
+   the stacking context a z-index of -1 escapes to the nearest one and the mark disappears behind the
+   application's background instead. The panes scroll their contents in an inner element, so the mark is
+   fixed in the pane rather than travelling with the list.
+
+   Nothing here is announced or hit: the pseudo-element carries no content for a screen reader to read and
+   takes no pointer, so a click over it reaches the row underneath. */
+.pane.message-list,
+.pane.reader {
+    position: relative;
+    isolation: isolate;
+}
+
+.pane.message-list::before,
+.pane.reader::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background-image: url('../assets/pigeonpost.png');
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: var(--watermark-size);
+    opacity: var(--watermark-opacity);
+    pointer-events: none;
+}
+
+.message-search {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px;
+    border-bottom: 1px solid var(--border);
+    flex: none;
+}
+
+/* The input and its clear button share a positioning context so the button sits inside the input's
+   box, with the scope selector alongside. */
+.message-search-box {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+}
+
+.message-search-scope {
+    flex: none;
+    background-color: var(--bg-elev);
+    color: var(--text-dim);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 6px 4px;
+    font-size: 12px;
+    cursor: pointer;
+}
+
+.message-search-scope:enabled:focus {
+    outline: none;
+    border-color: var(--accent);
+}
+
+/* The parse-degraded hint: the query's operators could not be read, so it ran as plain text. */
+.message-search-hint {
+    padding: 3px 10px;
+    font-size: 12px;
+    color: var(--text-dim);
+    border-bottom: 1px solid var(--border);
+    flex: none;
+}
+
+/* A matched term inside a search-result snippet. Tinted rather than browser-default yellow so the
+   highlight reads in both themes. */
+.message-snippet mark {
+    background: transparent;
+    color: var(--accent);
+    font-weight: 600;
+}
+
+.message-search-input {
+    width: 100%;
+    background-color: var(--bg-elev);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 7px 28px 7px 10px;
+    font-size: 13px;
+}
+
+.message-search-input:focus {
+    outline: none;
+    border-color: var(--accent);
+}
+
+.message-search-clear {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: transparent;
+    border: none;
+    color: var(--text-dim);
+    font-size: 16px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.message-search-clear:hover {
+    color: var(--text);
+}
+
+.message-list-scroll {
+    flex: 1;
+    overflow-y: auto;
+}
+
+/* An empty list says so in the middle of the pane, on the watermark, exactly as the reader does.
+   .empty-state is already a centring flex box that takes flex: 1, which the reader's own column layout
+   gives it height from; here the scroll region is a plain block, so flex: 1 is inert and the line sat at
+   the top of the list against a mark centred behind it.
+
+   The box is taken out of flow and stretched over the PANE rather than given a height inside the scroll
+   region, so the two panes centre their line on the same box the mark is centred in. Sizing it to the
+   region instead leaves it centred on the space under the search bar, which is a couple of dozen pixels
+   below the mark: two panes saying the same kind of thing in two places. The scroll region is deliberately
+   not made a flex container either: the virtualised list is an absolutely positioned column of a measured
+   height and a flex item would be shrunk to the pane, taking the scroll with it. Absolute positioning is
+   safe because the region holds the empty state alone: the list and this box are never rendered together.
+
+   Stretched over the pane, the box lies on top of the search bar and everything else above the scroll
+   region, so it must let the pointer through: without that it swallowed every click on the search box
+   and its clear button whenever a search found nothing, leaving the query impossible to edit or clear.
+   The box only ever holds a line of text, so nothing inside it needs the pointer either. */
+.message-list-scroll > .empty-state {
+    position: absolute;
+    inset: 0;
+    box-sizing: border-box;
+    pointer-events: none;
+}
+
+.selection-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 10px;
+    background-color: var(--bg-elev-2);
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+    flex: none;
+}
+
+.list-sort-bar {
+    display: flex;
+    justify-content: flex-end;
+    padding: 4px 12px;
+    background-color: var(--bg-elev-2);
+    border-bottom: 1px solid var(--border);
+    flex: none;
+}
+
+.list-sort-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-dim);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 2px 6px;
+    border-radius: 4px;
+}
+
+.list-sort-btn:hover {
+    color: var(--text);
+    background-color: var(--bg-elev);
+}
+
+.selection-count {
+    color: var(--text-dim);
+}
+
+.selection-clear {
+    background: transparent;
+    border: none;
+    color: var(--accent);
+    font-size: 12px;
+    cursor: pointer;
+    padding: 2px 4px;
+}
+
+.selection-clear:hover {
+    text-decoration: underline;
+}
+
+.selection-summary {
+    flex-direction: column;
+    gap: 16px;
+}
+
+.selection-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+}
+
+.pane:last-child {
+    border-right: none;
+}
+
+/* The sidebar pins the brand icon, the cross-account entries and the account picker at the top and
+   scrolls only the folder tree below them, so the pane's own overflow is disabled in favour of the inner
+   scroll region and the scrollbar spans the folders alone. */
+.pane.sidebar {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+.sidebar-header {
+    flex-shrink: 0;
+}
+
+.sidebar-scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.section-label {
+    padding: 12px var(--bar-ink-x) 4px;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--text-dim);
+}
+
+.section-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-right: 8px;
+}
+
+.section-action {
+    background: transparent;
+    border: none;
+    color: var(--text-dim);
+    font-size: 16px;
+    line-height: 1;
+    cursor: pointer;
+    padding: 2px 8px;
+    border-radius: 4px;
+}
+
+.section-action:hover {
+    color: var(--text);
+    background-color: var(--bg-elev);
+}
+
+.list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.list-item {
+    display: flex;
+    flex-direction: column;
+    padding: 8px 14px;
+    cursor: pointer;
+    border-left: 2px solid transparent;
+}
+
+.list-item:hover {
+    background-color: var(--bg-elev);
+}
+
+.list-item.selected {
+    background-color: var(--bg-elev-2);
+    border-left-color: var(--accent);
+}
+

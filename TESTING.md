@@ -83,7 +83,7 @@ documented here.
 | `internal/infrastructure/taskbar` | unit on the pure label formatting and the balloon-suppression rule, plus a source scan holding the chime call in `Notify` rather than in the balloon; Win32 overlay excluded | none |
 | `internal/infrastructure/sound` | unit on the three chimes' synthesis and WAV encoding, including that they are scored with different note counts and render to different audio; the winmm playback call excluded | none |
 | `internal/installer` | unit on payload extraction and paths | temp dir |
-| `main` (the Wails facade) | unit on its pure helpers only: mailto parsing, attachment decoding and the encoding that hands a reopened draft's files back to the composer (round-tripped through the decoder), the Outbox row mapping, the mail-error translations with their recording of the error each replaces, the sync entry points recording every failure once, a lost Sent copy recorded rather than reported as a failed send, the resurfaced-snooze notification text with its wire mapping, the rule-backfill error summariser, the reminder filter that skips occurrences a sleep left behind, the outbox recovery's logging, the count of a partly refused bulk action, plus the DTO wire shape; two source scans hold the send and account-setup surfaces to routing their errors through the translator | none |
+| `main` (the Wails facade) | unit on its pure helpers only: mailto parsing, attachment decoding and the encoding that hands a reopened draft's files back to the composer (round-tripped through the decoder), the Outbox row mapping, the mail-error translations with their recording of the error each replaces, the sync entry points recording every failure once, a lost Sent copy recorded rather than reported as a failed send, the resurfaced-snooze notification text with its wire mapping, the rule-backfill error summariser and how a partly refused run carries its counts, the reminder filter that skips occurrences a sleep left behind, the outbox recovery's logging, the count of a partly refused bulk action, plus the DTO wire shape; two source scans hold the send and account-setup surfaces to routing their errors through the translator | none |
 | `tests/structural` | AST scan of the source tree | file reads |
 
 ## Coverage floors
@@ -187,6 +187,8 @@ then `Open` the file so the real migration runs and assert on what comes back.
 The worked examples, each paired with a fresh-database counterpart proving the other side:
 
 - `TestRuleMigrationCarriesLegacyRules`: a flat rule reads back as an equivalent one-condition rule.
+- `TestContactPassthroughMigrationKeepsExistingContacts`: a contact saved before the passthrough column
+  existed comes through with none; the upgraded table then keeps one.
 - `TestFolderBaselineMigrationMarksExistingFolders`: an existing folder comes out baselined, so the
   first sync after updating does not re-arm the destructive-rule exemption.
 - `TestOrphanMessageMigrationClearsWhatEarlierVersionsLeft`: a message whose folder has gone is
@@ -272,7 +274,7 @@ npx vitest run --coverage   # enforce the pure-module coverage gate
   exempt while no longer over the limit fails, so an entry cannot outlive the debt it records. `App.tsx` is
   kept there by decision, held under the ceiling recorded for it; TECH_DEBT.md records why. Test files are outside the limit by design. All four rules were
   verified by planting a violation against each.
-- **Stylesheet test.** `src/styles/stylesheets.test.ts` holds ten rules the stylesheets state about
+- **Stylesheet test.** `src/styles/stylesheets.test.ts` holds eleven rules the stylesheets state about
   themselves. The first: a `:hover` rule on a class worn by a button must also require `:enabled`. The
   app mark borrowed `.icon-btn` for its geometry and asked for a transparent border, which an ungated
   `.icon-btn:hover` repainted on specificity, so hovering the mark drew a rectangle round it; the
@@ -297,7 +299,11 @@ npx vitest run --coverage   # enforce the pure-module coverage gate
   The guide's section headings are sticky, opaque and spaced by padding, so the text passing under one
   cannot show through. The attached-email viewer is a flex column that does not scroll, with the body the
   one part that shrinks and scrolls. Each was measured in a browser on the real stylesheets before it was
-  written down, since jsdom lays nothing out. Unlike the
+  written down, since jsdom lays nothing out. The eleventh holds every concern file under
+  `src/styles/` to the 500 lines ARCHITECTURE.md gives as the split figure; it was watched to fail on a
+  planted 501-line file. The rules above read their rule through `ruleBlock`, which searches every
+  stylesheet and fails when none holds the selector, so splitting a file cannot leave a negative check
+  passing on a file the rule has left. Unlike the
   boundary and module-size tests it reads the files through `node:fs` rather than Vite's glob: measured,
   a raw glob of the stylesheets finds every file and returns an empty string for each, because Vitest
   does not process CSS. The first seven rules were verified by planting a violation against each.

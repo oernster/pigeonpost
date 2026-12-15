@@ -22,8 +22,11 @@ type fakeContactStore struct {
 	delGrpErr  error
 	savedC     []domain.Contact
 	deletedC   []string
-	savedG     []domain.ContactGroup
-	deletedG   []string
+	// passthrough is the stored passthrough by contact id; passErr fails ContactPassthrough.
+	passthrough map[string]string
+	passErr     error
+	savedG      []domain.ContactGroup
+	deletedG    []string
 }
 
 func (f *fakeContactStore) ListContacts(context.Context) ([]domain.Contact, error) {
@@ -38,6 +41,13 @@ func (f *fakeContactStore) GetContact(context.Context, string) (domain.Contact, 
 		return domain.Contact{}, f.getErr
 	}
 	return f.got, nil
+}
+
+func (f *fakeContactStore) ContactPassthrough(_ context.Context, id string) (string, error) {
+	if f.passErr != nil {
+		return "", f.passErr
+	}
+	return f.passthrough[id], nil
 }
 
 func (f *fakeContactStore) SaveContact(_ context.Context, c domain.Contact) error {

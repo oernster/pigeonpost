@@ -57,6 +57,11 @@ function doneLine(counts: Counts): string {
     return counts.cancelled ? `Stopped. ${summary}` : summary
 }
 
+// refusedLine introduces the part of a run that was refused, reported after what did land.
+export function refusedLine(refused: string): string {
+    return `The rest was refused: ${refused}`
+}
+
 // acts reports whether there is any work in the counts.
 function acts(counts: Counts): boolean {
     return counts.markRead > 0 || counts.flag > 0 || counts.move > 0 || counts.destroy > 0
@@ -166,6 +171,9 @@ export function RuleBackfillDialogs({phase, progress, busy, cancelling, onRun, o
                     <h2 className="modal-title">{`"${phase.rule.name}" applied`}</h2>
                     <div className="modal-body">
                         <p className="confirm-message">{doneLine(phase.counts)}</p>
+                        {phase.counts.refused && (
+                            <p className="confirm-message">{refusedLine(phase.counts.refused)}</p>
+                        )}
                     </div>
                     <div className="modal-actions">
                         <button className="btn primary" onClick={onDismiss} autoFocus>Close</button>
@@ -220,8 +228,9 @@ export function useRuleBackfill(onChanged: () => void, onError: (message: string
         }
     }
 
-    // run reports what actually happened even when part of it failed, because the counts come back
-    // alongside the error: hiding them would leave the user unsure what had already been done.
+    // run reports what actually happened even when part of it failed: a run refused in part resolves
+    // with the counts of what landed and the refusal in refused, so the report names both. Only a run
+    // that changed nothing rejects; that reads as the error it is.
     const run = async (rule: Rule) => {
         setBusy(true)
         setCancelling(false)

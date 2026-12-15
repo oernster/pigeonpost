@@ -79,16 +79,19 @@ describe('EmojiInput: typing', () => {
         expect(e.getText().trim()).toBe('quoted :) :tada:')
     })
 
-    it('does not claim a character typed over a selection longer than the emoticon rule expects', () => {
-        const e = editorWith('<p>ab :)</p>')
+    // A face that arrives whole in one input (an autocorrection, a dictated phrase) was not typed a key at a
+    // time, so only the boundary or the closing colon arriving alone converts. Each input below matches its
+    // rule's pattern and names a known emoji, so the length of what was typed is the only thing refusing it.
+    it('does not claim input that brings the whole emoticon or shortcode at once', () => {
+        const e = editorWith('<p></p>')
         const view = e.view
         const end = e.state.selection.from
-        const handled = view.someProp('handleTextInput', (f) => f(view, end, end, '  ', () => view.state.tr))
+        const handled = view.someProp('handleTextInput', (f) => f(view, end, end, ':) ', () => view.state.tr))
         expect(handled).toBeFalsy()
-        const shortcode = editorWith('<p>:tada</p>')
+        const shortcode = editorWith('<p></p>')
         const at = shortcode.state.selection.from
         const claimed = shortcode.view.someProp('handleTextInput',
-            (f) => f(shortcode.view, at, at, 'x:', () => shortcode.view.state.tr))
+            (f) => f(shortcode.view, at, at, ':tada:', () => shortcode.view.state.tr))
         expect(claimed).toBeFalsy()
     })
 })

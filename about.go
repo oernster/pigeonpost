@@ -80,9 +80,26 @@ func (a *App) OpenReleasesPage() {
 // here; openExternalURL passes the URL to the OS without a shell, so no metacharacter can execute.
 func (a *App) OpenExternal(url string) {
 	u := strings.TrimSpace(url)
-	if strings.HasPrefix(u, "http://") || strings.HasPrefix(u, "https://") || strings.HasPrefix(u, "mailto:") {
+	if isOpenableURL(u) {
 		a.openExternalURL(u)
 	}
+}
+
+// openableSchemes are the URL prefixes OpenExternal hands to the operating system, matching the front
+// end's isOpenableHref (hoverStatus.ts) so the tray never promises a link the click then drops.
+var openableSchemes = []string{"http://", "https://", "mailto:"}
+
+// isOpenableURL reports whether a trimmed URL starts with one of openableSchemes. A scheme is
+// case-insensitive (RFC 3986 section 3.1), so HTTPS://example.com qualifies; only the comparison is
+// lowercased and the URL itself is passed on as written.
+func isOpenableURL(u string) bool {
+	lower := strings.ToLower(u)
+	for _, scheme := range openableSchemes {
+		if strings.HasPrefix(lower, scheme) {
+			return true
+		}
+	}
+	return false
 }
 
 // LicenceText returns the full GPL-3.0 licence text bundled with the application.

@@ -7,8 +7,56 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/oernster/pigeonpost/internal/application"
 	"github.com/oernster/pigeonpost/internal/domain"
 )
+
+// TestPartlyRefusedBackfillCarriesItsCounts pins the reason Refused exists: an error beside a value
+// rejects the binding's promise and loses the value, so a run that did some work answers no error and
+// carries both what landed and what was refused.
+func TestPartlyRefusedBackfillCarriesItsCounts(t *testing.T) {
+	t.Parallel()
+	counts := application.RuleBackfillCounts{Scanned: 10, Move: 4}
+	dto, err := backfillRunResult(counts, errors.New("move 2 messages: server refused"))
+	if err != nil {
+		t.Fatalf("a partly refused run must not reject; got %v", err)
+	}
+	if dto.Move != 4 || dto.Scanned != 10 {
+		t.Fatalf("counts lost: %+v", dto)
+	}
+	if dto.Refused != "move 2 messages: server refused" {
+		t.Fatalf("refusal not carried: %q", dto.Refused)
+	}
+}
+
+// TestRefusedBackfillThatChangedNothingStillRejects keeps a run refused outright reading as a failure.
+func TestRefusedBackfillThatChangedNothingStillRejects(t *testing.T) {
+	t.Parallel()
+	dto, err := backfillRunResult(application.RuleBackfillCounts{Scanned: 10}, errors.New("rule not found"))
+	if err == nil || err.Error() != "rule not found" {
+		t.Fatalf("expected the error to travel, got %v", err)
+	}
+	if dto.Refused != "" {
+		t.Fatalf("a rejected run carries no Refused, got %q", dto.Refused)
+	}
+}
+
+// TestCleanBackfillReportsNoRefusal covers the run that fully landed and the summary reaching Refused.
+func TestCleanBackfillReportsNoRefusal(t *testing.T) {
+	t.Parallel()
+	dto, err := backfillRunResult(application.RuleBackfillCounts{Scanned: 3, MarkRead: 3}, nil)
+	if err != nil || dto.Refused != "" || dto.MarkRead != 3 {
+		t.Fatalf("clean run reported wrongly: %+v, %v", dto, err)
+	}
+	parts := make([]error, maxReportedBackfillFailures+2)
+	for i := range parts {
+		parts[i] = fmt.Errorf("failure %d", i)
+	}
+	dto, _ = backfillRunResult(application.RuleBackfillCounts{Flag: 1}, errors.Join(parts...))
+	if !strings.HasSuffix(dto.Refused, "and 2 more like this") {
+		t.Fatalf("refusal not summarised: %q", dto.Refused)
+	}
+}
 
 // wireTestRule assembles a rule for the wire tests.
 func wireTestRule(t *testing.T, accountIDs []string) domain.Rule {

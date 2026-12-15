@@ -37,10 +37,13 @@ function blockText(node: ProseNode, upTo: number): string {
     return node.textBetween(0, upTo, undefined, LEAF_TEXT)
 }
 
-// typedLength is how much text the input rule's match took from what was just typed: the match covers
-// the text before the caret plus the typed text, while range ends at the caret.
-function typedLength(match: RegExpMatchArray, range: {from: number, to: number}): number {
-    return match[0].length - (range.to - range.from)
+// typedLength is how much of an input rule's match was just typed. TipTap hands a rule the document with
+// the typed text already in it, the whole match sitting at range; it dispatches that text only after the
+// rule answers: the editor's own selection still starts where the typing began. A rule run for text that
+// is already in the editor (a composition ending, a simulated input) finds the selection past it and
+// reads nothing typed, so it converts nothing.
+function typedLength(editor: Editor, range: {from: number, to: number}): number {
+    return range.to - editor.state.selection.from
 }
 
 // inQuote reports whether a position sits inside a quoted message.
@@ -54,27 +57,35 @@ function inQuote(doc: ProseNode, pos: number): boolean {
     return false
 }
 
-const emoticonRule = new InputRule({
-    find: EMOTICON_RULE,
-    handler: ({state, range, match}) => {
-        const glyph = emoticonEmoji(match[1])
-        if (glyph === null || typedLength(match, range) !== match[2].length || inQuote(state.doc, range.to)) {
-            return null
-        }
-        state.tr.insertText(glyph + match[2], range.to - match[1].length, range.to)
-    },
-})
+// The emoticon rule replaces the face and leaves the typed boundary after it, already in the document.
+function emoticonRule(editor: Editor): InputRule {
+    return new InputRule({
+        find: EMOTICON_RULE,
+        handler: ({state, range, match}) => {
+            const glyph = emoticonEmoji(match[1])
+            if (glyph === null || typedLength(editor, range) !== match[2].length || inQuote(state.doc, range.to)) {
+                return null
+            }
+            const end = range.to - match[2].length
+            state.tr.insertText(glyph, end - match[1].length, end)
+        },
+    })
+}
 
-const shortcodeRule = new InputRule({
-    find: SHORTCODE_RULE,
-    handler: ({state, range, match}) => {
-        const glyph = shortcodeEmoji(match[1].slice(SHORTCODE_CLOSE.length))
-        if (glyph === null || typedLength(match, range) !== SHORTCODE_CLOSE.length || inQuote(state.doc, range.to)) {
-            return null
-        }
-        state.tr.insertText(glyph, range.to - match[1].length, range.to)
-    },
-})
+// The shortcode rule replaces the shortcode together with its typed closing colon.
+function shortcodeRule(editor: Editor): InputRule {
+    return new InputRule({
+        find: SHORTCODE_RULE,
+        handler: ({state, range, match}) => {
+            const glyph = shortcodeEmoji(match[1].slice(SHORTCODE_CLOSE.length))
+            if (glyph === null || typedLength(editor, range) !== SHORTCODE_CLOSE.length
+                || inQuote(state.doc, range.to)) {
+                return null
+            }
+            state.tr.insertText(glyph, range.to - SHORTCODE_CLOSE.length - match[1].length, range.to)
+        },
+    })
+}
 
 // convertBlockEnd adds to tr the conversion of a token ending exactly at offset end of the textblock
 // starting at blockStart; it answers whether there was one.
@@ -133,7 +144,7 @@ export const EmojiInput = Extension.create({
     name: 'emojiInput',
     priority: EMOJI_INPUT_PRIORITY,
     addInputRules() {
-        return [emoticonRule, shortcodeRule]
+        return [emoticonRule(this.editor), shortcodeRule(this.editor)]
     },
     addKeyboardShortcuts() {
         return {

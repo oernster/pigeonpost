@@ -31,7 +31,7 @@ const ROOT_STYLESHEETS = ['src/style.css', 'src/App.css']
 
 // loc.test.ts reads its sources through import.meta.glob to keep the front end free of node:fs, which is
 // the better route where it works. It does not work here: measured under this vitest setup a glob of the
-// stylesheets finds all sixteen files and hands back an empty string for every one, because vitest does
+// stylesheets finds every file and hands back an empty string for every one, because vitest does
 // not process CSS, so a raw import of a stylesheet has no text in it. Reading the files is therefore the
 // only route that sees the rules at all; it is the one Sidebar.test.tsx already takes for the same
 // reason. The indirection through a built name keeps the import out of the bundler's static analysis.
@@ -56,6 +56,30 @@ async function stylesheets(): Promise<Array<{path: string; css: string}>> {
 // while explaining a decision; a comment quoting an ungated rule is prose rather than a rule.
 function withoutComments(css: string): string {
     return css.replace(/\/\*[\s\S]*?\*\//g, '')
+}
+
+// ruleBlock returns the declarations of the rule that starts with the given selector text, from whichever
+// stylesheet holds it. It fails when no stylesheet does, so a concern file split at a comment boundary
+// cannot leave a check below reading a file the rule has left, where a negative assertion would pass on
+// nothing.
+async function ruleBlock(selector: string): Promise<string> {
+    for (const sheet of await stylesheets()) {
+        const css = withoutComments(sheet.css)
+        const at = css.indexOf(selector)
+        if (at >= 0) {
+            return css.slice(at).split('}')[0]
+        }
+    }
+    throw new Error(`no stylesheet holds a rule starting ${selector}`)
+}
+
+// STYLESHEET_MAX_LINES is the figure ARCHITECTURE.md gives for a concern file: past it, the file is split
+// at a top-level comment boundary with the tail imported straight after it. It counts lines the way wc does.
+const STYLESHEET_MAX_LINES = 500
+
+function stylesheetLines(css: string): number {
+    const body = css.replace(/\r?\n$/, '')
+    return body === '' ? 0 : body.split('\n').length
 }
 
 // A block's selector list is the run of text before its opening brace. Each entry in that list is judged
@@ -100,13 +124,19 @@ describe('the stylesheets', () => {
     // the pseudo-element covers the whole pane, so without it every click in the list would land on the
     // watermark rather than on the row under the cursor. Neither failure is one a rendered-component test
     // would catch, because jsdom computes no stacking and no hit testing.
+    it('keep every concern stylesheet within the split figure', async () => {
+        const over = (await stylesheets())
+            .filter((sheet) => sheet.path.startsWith(STYLESHEET_DIR))
+            .filter((sheet) => stylesheetLines(sheet.css) > STYLESHEET_MAX_LINES)
+            .map((sheet) => `${sheet.path}: ${stylesheetLines(sheet.css)} lines`)
+        expect(over).toEqual([])
+    })
+
     it('keep the pane watermark isolated and untouchable', async () => {
-        const {readFileSync} = await nodeFs()
-        const css = withoutComments(readFileSync(`${STYLESHEET_DIR}/base-and-panes.css`, 'utf8'))
-        const panes = css.slice(css.indexOf('.pane.message-list,')).split('}')[0]
+        const panes = await ruleBlock('.pane.message-list,')
         expect(panes).toMatch(/isolation:\s*isolate;/)
         expect(panes).toMatch(/position:\s*relative;/)
-        const mark = css.slice(css.indexOf('.pane.message-list::before,')).split('}')[0]
+        const mark = await ruleBlock('.pane.message-list::before,')
         expect(mark).toMatch(/z-index:\s*-1;/)
         expect(mark).toMatch(/pointer-events:\s*none;/)
         expect(mark).toMatch(/background-image:\s*url\('\.\.\/assets\/pigeonpost\.png'\);/)
@@ -117,9 +147,7 @@ describe('the stylesheets', () => {
     // box and its clear button whenever a search found nothing: the query could be neither edited nor
     // cleared. jsdom does no hit testing, so the rule itself is what is held.
     it('let the pointer through the stretched empty-list line', async () => {
-        const {readFileSync} = await nodeFs()
-        const css = withoutComments(readFileSync(`${STYLESHEET_DIR}/base-and-panes.css`, 'utf8'))
-        const empty = css.slice(css.indexOf('.message-list-scroll > .empty-state')).split('}')[0]
+        const empty = await ruleBlock('.message-list-scroll > .empty-state')
         expect(empty).toMatch(/inset:\s*0;/)
         expect(empty).toMatch(/pointer-events:\s*none;/)
     })
@@ -128,8 +156,7 @@ describe('the stylesheets', () => {
     // numbers written out twice. Two literals here would drift the moment one pane was tuned alone.
     it('take the watermark size and opacity from the shared tokens', async () => {
         const {readFileSync} = await nodeFs()
-        const css = withoutComments(readFileSync(`${STYLESHEET_DIR}/base-and-panes.css`, 'utf8'))
-        const mark = css.slice(css.indexOf('.pane.message-list::before,')).split('}')[0]
+        const mark = await ruleBlock('.pane.message-list::before,')
         expect(mark).toMatch(/background-size:\s*var\(--watermark-size\);/)
         expect(mark).toMatch(/opacity:\s*var\(--watermark-opacity\);/)
         const root = withoutComments(readFileSync('src/style.css', 'utf8'))
@@ -146,12 +173,11 @@ describe('the stylesheets', () => {
         const {readFileSync} = await nodeFs()
         const root = withoutComments(readFileSync('src/style.css', 'utf8'))
         expect(root).toMatch(/--bar-ink-x:/)
-        const panes = withoutComments(readFileSync(`${STYLESHEET_DIR}/base-and-panes.css`, 'utf8'))
-        const bar = panes.slice(panes.indexOf('.titlebar {')).split('}')[0]
+        const bar = await ruleBlock('.titlebar {')
         expect(bar).toMatch(/padding:\s*\d+px var\(--bar-ink-x\);/)
-        const foot = panes.slice(panes.indexOf('.bottombar {')).split('}')[0]
+        const foot = await ruleBlock('.bottombar {')
         expect(foot).not.toMatch(/padding/)
-        const label = panes.slice(panes.indexOf('.section-label {')).split('}')[0]
+        const label = await ruleBlock('.section-label {')
         expect(label).toMatch(/padding:\s*\d+px var\(--bar-ink-x\) \d+px;/)
         const bars = withoutComments(readFileSync(`${STYLESHEET_DIR}/titlebar-and-menus.css`, 'utf8'))
         const empty = bars.slice(bars.indexOf('.titlebar-left:empty {')).split('}')[0]

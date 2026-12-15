@@ -307,6 +307,9 @@ type TemplateStore interface {
 type ContactStore interface {
 	ListContacts(ctx context.Context) ([]domain.Contact, error)
 	GetContact(ctx context.Context, id string) (domain.Contact, error)
+	// ContactPassthrough returns the stored contact's passthrough; empty when there is no such contact.
+	// Absence is an answer here, not a fault: a save naming an id the store has not seen is a new contact.
+	ContactPassthrough(ctx context.Context, id string) (string, error)
 	SaveContact(ctx context.Context, contact domain.Contact) error
 	DeleteContact(ctx context.Context, id string) error
 	ListContactGroups(ctx context.Context) ([]domain.ContactGroup, error)

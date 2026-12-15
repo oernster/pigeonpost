@@ -30,10 +30,15 @@ func New() Codec { return Codec{} }
 // UID) so a later export still round-trips. vCard 2.1 input (bare parameters, quoted-printable values)
 // is normalised first. A card that cannot form a contact (neither FN nor N) is skipped and counted
 // rather than aborting the file; a file go-vcard cannot parse is still an error.
+//
+// Each contact also keeps the card's properties the model does not hold, read from the card's own lines
+// (see passthrough.go). Those are matched to the decoded cards by position; should the two readings of
+// the file ever count a different number of cards, no contact keeps any, since attaching one person's
+// detail to another is worse than keeping none.
 func (Codec) DecodeImport(data []byte) ([]domain.Contact, int, error) {
-	dec := govcard.NewDecoder(bytes.NewReader(normaliseLegacy(data)))
-	var contacts []domain.Contact
-	skipped := 0
+	normalised := normaliseLegacy(data)
+	dec := govcard.NewDecoder(bytes.NewReader(normalised))
+	var cards []govcard.Card
 	for {
 		card, err := dec.Decode()
 		if err == io.EOF {
@@ -42,7 +47,16 @@ func (Codec) DecodeImport(data []byte) ([]domain.Contact, int, error) {
 		if err != nil {
 			return nil, 0, fmt.Errorf("vcard: decode: %w", err)
 		}
-		contact, err := cardToContact(card)
+		cards = append(cards, card)
+	}
+	passthroughs := cardPassthroughs(string(normalised))
+	if len(passthroughs) != len(cards) {
+		passthroughs = make([]string, len(cards))
+	}
+	var contacts []domain.Contact
+	skipped := 0
+	for i, card := range cards {
+		contact, err := cardToContact(card, passthroughs[i])
 		if err != nil {
 			skipped++
 			continue
@@ -52,8 +66,9 @@ func (Codec) DecodeImport(data []byte) ([]domain.Contact, int, error) {
 	return contacts, skipped, nil
 }
 
-// cardToContact rebuilds a validated domain contact from a parsed card.
-func cardToContact(card govcard.Card) (domain.Contact, error) {
+// cardToContact rebuilds a validated domain contact from a parsed card and the passthrough its lines
+// carried.
+func cardToContact(card govcard.Card, passthrough string) (domain.Contact, error) {
 	uid := strings.TrimSpace(card.Value(govcard.FieldUID))
 	id := uid
 	if id == "" {
@@ -82,6 +97,7 @@ func cardToContact(card govcard.Card) (domain.Contact, error) {
 		Emails:        cardEmails(card),
 		Phones:        cardPhones(card),
 		Addresses:     cardAddresses(card),
+		Passthrough:   passthrough,
 	})
 }
 
@@ -144,16 +160,17 @@ func firstType(p govcard.Params) string {
 }
 
 // Encode writes every contact as a vCard 4.0 record. A contact with no UID uses its id as the UID so
-// the export round-trips.
+// the export round-trips; each card carries its contact's passthrough lines back out.
 func (Codec) Encode(contacts []domain.Contact) ([]byte, error) {
-	var buf bytes.Buffer
-	enc := govcard.NewEncoder(&buf)
+	var out bytes.Buffer
 	for _, c := range contacts {
-		if err := enc.Encode(contactToCard(c)); err != nil {
+		var one bytes.Buffer
+		if err := govcard.NewEncoder(&one).Encode(contactToCard(c)); err != nil {
 			return nil, fmt.Errorf("vcard: encode %q: %w", c.ID(), err)
 		}
+		out.Write(withPassthrough(one.Bytes(), c.Passthrough()))
 	}
-	return buf.Bytes(), nil
+	return out.Bytes(), nil
 }
 
 // contactToCard builds a vCard 4.0 card from a contact.

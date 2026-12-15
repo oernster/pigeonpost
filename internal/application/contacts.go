@@ -85,11 +85,19 @@ func (s *ContactService) GetContact(ctx context.Context, id string) (domain.Cont
 }
 
 // SaveContact validates and persists a contact, generating an id when one is not supplied (a new
-// contact).
+// contact). An edit keeps the stored contact's passthrough: the form never sees the card detail the model
+// does not hold, so saving it must not be what removes that detail.
 func (s *ContactService) SaveContact(ctx context.Context, in ContactInput) error {
 	id := strings.TrimSpace(in.ID)
+	passthrough := ""
 	if id == "" {
 		id = s.newID()
+	} else {
+		kept, err := s.contacts.ContactPassthrough(ctx, id)
+		if err != nil {
+			return fmt.Errorf("contacts: read passthrough %q: %w", id, err)
+		}
+		passthrough = kept
 	}
 	emails, err := buildContactEmails(in.Emails)
 	if err != nil {
@@ -116,6 +124,7 @@ func (s *ContactService) SaveContact(ctx context.Context, in ContactInput) error
 		Emails:        emails,
 		Phones:        phones,
 		Addresses:     addresses,
+		Passthrough:   passthrough,
 	})
 	if err != nil {
 		return fmt.Errorf("contacts: build contact: %w", err)

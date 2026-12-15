@@ -2,7 +2,7 @@ package domain
 
 import "strings"
 
-// ContactEmail is one labelled email address on a contact (home, work, and so on). The label is
+// ContactEmail is one labelled email address on a contact (home, work and so on). The label is
 // optional free text, mirroring the vCard EMAIL TYPE parameter.
 type ContactEmail struct {
 	label   string
@@ -49,7 +49,7 @@ func (p ContactPhone) Label() string { return p.label }
 func (p ContactPhone) Number() string { return p.number }
 
 // ContactAddress is one labelled postal address on a contact. The label is optional free text,
-// mirroring the vCard ADR TYPE parameter, and the five components map to the vCard ADR structured
+// mirroring the vCard ADR TYPE parameter; the five components map to the vCard ADR structured
 // value (street, locality, region, postal code, country). Each component is optional on its own; only
 // the address as a whole must carry something.
 type ContactAddress struct {
@@ -116,6 +116,9 @@ type ContactInput struct {
 	Emails        []ContactEmail
 	Phones        []ContactPhone
 	Addresses     []ContactAddress
+	// Passthrough is what an imported card carried that the model does not (a nickname, a website,
+	// categories), held as the codec's own serialisation so an export can write it back. It is opaque here.
+	Passthrough string
 }
 
 // Contact is a single address-book entry. It is immutable once constructed; the slice getters return
@@ -135,6 +138,7 @@ type Contact struct {
 	emails        []ContactEmail
 	phones        []ContactPhone
 	addresses     []ContactAddress
+	passthrough   string
 }
 
 // NewContact validates and constructs a contact from its input.
@@ -160,7 +164,19 @@ func NewContact(in ContactInput) (Contact, error) {
 		emails:        cloneEmails(in.Emails),
 		phones:        clonePhones(in.Phones),
 		addresses:     cloneAddresses(in.Addresses),
+		passthrough:   in.Passthrough,
 	}, nil
+}
+
+// Passthrough returns the card detail the model does not hold, as the codec serialised it; empty when
+// there is none.
+func (c Contact) Passthrough() string { return c.passthrough }
+
+// WithPassthrough returns a copy of the contact carrying the given passthrough, so an edit made in the app,
+// which never sees it, can keep what the stored contact held.
+func (c Contact) WithPassthrough(passthrough string) Contact {
+	c.passthrough = passthrough
+	return c
 }
 
 // ID returns the local contact identifier.
@@ -199,7 +215,7 @@ func (c Contact) Phones() []ContactPhone { return clonePhones(c.phones) }
 // Addresses returns a copy of the contact's labelled postal addresses.
 func (c Contact) Addresses() []ContactAddress { return cloneAddresses(c.addresses) }
 
-// PrimaryEmail returns the first email address, or the zero EmailAddress when the contact has none.
+// PrimaryEmail returns the first email address; the zero EmailAddress when the contact has none.
 func (c Contact) PrimaryEmail() EmailAddress {
 	if len(c.emails) == 0 {
 		return EmailAddress{}
@@ -223,6 +239,7 @@ func (c Contact) MergedWith(other Contact) Contact {
 	merged.emails = mergeEmails(c.emails, other.emails)
 	merged.phones = mergePhones(c.phones, other.phones)
 	merged.addresses = mergeAddresses(c.addresses, other.addresses)
+	merged.passthrough = firstNonEmpty(c.passthrough, other.passthrough)
 	return merged
 }
 
@@ -299,7 +316,7 @@ func (a ContactAddress) mergeKey() string {
 		[]string{a.street, a.locality, a.region, a.postalCode, a.country}, "\x00"))
 }
 
-// cloneEmails returns an independent copy of the emails, or nil when there are none, so a Contact never
+// cloneEmails returns an independent copy of the emails (nil when there are none), so a Contact never
 // shares its backing array with a caller.
 func cloneEmails(in []ContactEmail) []ContactEmail {
 	if len(in) == 0 {
@@ -310,7 +327,7 @@ func cloneEmails(in []ContactEmail) []ContactEmail {
 	return out
 }
 
-// clonePhones returns an independent copy of the phones, or nil when there are none.
+// clonePhones returns an independent copy of the phones; nil when there are none.
 func clonePhones(in []ContactPhone) []ContactPhone {
 	if len(in) == 0 {
 		return nil
@@ -320,7 +337,7 @@ func clonePhones(in []ContactPhone) []ContactPhone {
 	return out
 }
 
-// cloneAddresses returns an independent copy of the addresses, or nil when there are none.
+// cloneAddresses returns an independent copy of the addresses; nil when there are none.
 func cloneAddresses(in []ContactAddress) []ContactAddress {
 	if len(in) == 0 {
 		return nil

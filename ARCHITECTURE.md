@@ -1280,9 +1280,11 @@ cascade is unchanged. The split is by concern, not by component, because shared 
 
 Rule for new styles: add a file under `frontend/src/styles/` and `@import` it from `App.css` in the right
 place. Keep `App.css` a manifest (its header comment and `@import` lines only); never inline component rules back into it or let a
-per-component file own a shared global. A concern file past ~500 lines is due a split at a top-level
-comment boundary, keeping the import order intact; four currently are (`tags-and-pickers.css`,
-`calendar.css`, `base-and-panes.css` and `list-rows.css`).
+per-component file own a shared global. A concern file past 500 lines is split at a top-level comment
+boundary, its tail going to a new file imported straight after it so the cascade order is unchanged;
+`stylesheets.test.ts` fails the suite when one is over. Tests that hold a rule read it through
+`ruleBlock`, which finds it in whichever stylesheet holds it, so a split cannot leave a check reading a
+file the rule has left.
 
 A `:hover` rule on a class worn by a button must also require `:enabled`;
 `frontend/src/styles/stylesheets.test.ts` fails the suite when one does not. It reads the stylesheets
@@ -1447,7 +1449,8 @@ calendar then reuses.
 **Domain.** New pure value objects, immutable and validated on construction like the mail entities.
 Address book first: `Contact` (id, vCard UID for lossless round-trip, formatted name, given/family
 name, organisation, title, note, birthday and slices of `ContactEmail`, `ContactPhone` and postal
-addresses, each a labelled value) and `ContactGroup` (id, name, member contact ids, with `With*` copy methods for membership).
+addresses, each a labelled value, plus an opaque passthrough: the vCard property lines the model does not
+hold, kept so an export writes them back) and `ContactGroup` (id, name, member contact ids, with `With*` copy methods for membership).
 Calendar: `Calendar` and `Event` (id, ICS UID, summary, start/end, all-day flag, location,
 description and an optional recurrence rule), with time entering only as already-resolved values, the
 domain still reads no wall clock.
@@ -1467,6 +1470,12 @@ than duplicates.
 (stdlib `encoding/csv`) for contacts, plus `ics` (emersion/go-ical) for calendar. Two contact codecs
 exist deliberately: vCard covers Thunderbird and single-contact Outlook; CSV covers Outlook's bulk
 contact export/import (Outlook exports the address book as CSV, not vCard; Thunderbird reads CSV too).
+The vCard codec keeps each card's unmodelled properties as the card's own lines rather than as decoded
+go-vcard fields, because go-vcard's decoder unescapes a value and so loses whether `CATEGORIES:a,b`
+named two categories or one; PHOTO, LOGO and SOUND (inline media) and PRODID and REV (the exporter's own
+stamps) are dropped; no line naming a modelled property is kept, so a stale copy cannot contradict an
+edit. `ContactService.SaveContact` carries the stored passthrough across an edit through
+`ContactStore.ContactPassthrough`, since the form never sees it; it lives in `contact.vcard_passthrough`.
 The pure decode/encode logic lives in these packages and is unit-tested (between 93% and 98% each when
 last measured; see TESTING.md). They sit outside the 100% gate, which covers the domain and application layers only.
 

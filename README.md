@@ -212,8 +212,8 @@ crash.
   change nothing says so instead. A progress bar counts folders while it checks and messages while it
   applies, each knowing its total before it starts; Cancel stops it. Stopping is not an undo: the
   report then tells you what had already been done, because that part really did happen. A run the
-  server partly refuses shows the server's error in place of that report, so look over the folders it
-  covered before running it again.
+  server partly refuses reports the same way: what was done, then what the server refused. A run that
+  changed nothing at all shows the server's error instead.
   A rule set moves between installations through a file: Export writes every rule as readable JSON and
   Import reads one back. The file carries nothing local to the machine that wrote it, so a rule keeps no
   id and no position while a move names its destination as the account plus the mailbox path rather than
@@ -283,8 +283,10 @@ crash.
   says which it will be. Early two-way CalDAV sync: a calendar-server account (app password) syncs events both ways,
   server-wins on conflict with the losing local edit kept as a copy.
 - **Contacts**: an address book with postal addresses and birthdays, plus vCard (.vcf) import/export
-  (Thunderbird and Outlook cards, including Outlook's older vCard 2.1; nicknames, photos, web links and
-  categories are not kept; a card with no name is skipped and counted) and CSV import/export in the column
+  (Thunderbird and Outlook cards, including Outlook's older vCard 2.1; detail the address book has no
+  field for, such as nicknames, web links and categories, is kept and written back on export; photos,
+  middle names, name prefixes and suffixes and PO boxes are not kept; a card with no name is skipped and
+  counted) and CSV import/export in the column
   layout Outlook's bulk export uses. People you email are added to the
   address book automatically (a minimal contact per new recipient, ready to flesh out or delete),
   with a toggle on the Contacts page to turn the collection off. CSV import reads both exporters'
@@ -322,7 +324,7 @@ candidates parked beyond these are triaged with their rationale in
 | Concern | Choice |
 |---|---|
 | Shell | Wails v2 (Go + system WebView) |
-| Backend | Go 1.25+ |
+| Backend | Go 1.26+ |
 | Front end | React 18 + TypeScript (Vite) |
 | Mail | emersion go-imap / go-smtp / go-message |
 | Storage | modernc.org/sqlite (pure Go) + FTS5 |

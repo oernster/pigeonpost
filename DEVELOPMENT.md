@@ -6,9 +6,9 @@ How to set up, run, test, build and package PigeonPost from source.
 
 | Tool | Version | Notes |
 |---|---|---|
-| Go | 1.25 or newer | The floor is the `go` directive in `go.mod`; the build was verified on Go 1.26. |
+| Go | 1.26 or newer | The floor is the `go` directive in `go.mod`. Its `toolchain` line names go1.26.12, the first release carrying the standard-library security fixes the code needs; an older Go downloads it on first build (Go's default `GOTOOLCHAIN=auto`). |
 | Node.js | 20.19, 22.13 or 24 and newer | The floor is the front-end test runner's (jsdom); Node 24 and Node 26 verified. Ships with npm. |
-| Wails CLI | v2.12 | `go install github.com/wailsapp/wails/v2/cmd/wails@latest` |
+| Wails CLI | v2.17 | `go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.2`, matching the Wails module in `go.mod` |
 | WebView2 runtime | current | Pre-installed on Windows 11. Wails uses the system WebView. |
 | PowerShell | 7+ | For `build.ps1` and `test.ps1` on Windows. |
 

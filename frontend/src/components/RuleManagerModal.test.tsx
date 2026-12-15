@@ -74,7 +74,7 @@ function buildRule(overrides: Partial<Rule> = {}): Rule {
 // counts builds a backfill result, defaulting every kind of work to none so a test states only the
 // numbers it cares about.
 function counts(overrides: Partial<RuleBackfill> = {}): RuleBackfill {
-    return {scanned: 0, markRead: 0, flag: 0, move: 0, destroy: 0, cancelled: false, ...overrides} as RuleBackfill
+    return {scanned: 0, markRead: 0, flag: 0, move: 0, destroy: 0, cancelled: false, refused: '', ...overrides} as RuleBackfill
 }
 
 // noWork is the result of a rule that matches nothing, the default for tests not about the backfill.
@@ -277,6 +277,21 @@ describe('RuleManagerModal', () => {
         fireEvent.click(screen.getByText('Apply rule now'))
         await waitFor(() => expect(apiSpies.runRuleBackfill).toHaveBeenCalledWith('r1'))
         await waitFor(() => expect(screen.getByText('7 marked as read.')).toBeTruthy())
+        expect(onChanged).toHaveBeenCalled()
+    })
+
+    it('reports what a partly refused run did and what was refused', async () => {
+        const {onChanged} = renderModal([buildRule()])
+        apiSpies.previewRuleBackfill.mockResolvedValue(counts({scanned: 40, markRead: 7}))
+        apiSpies.runRuleBackfill.mockResolvedValue(
+            counts({scanned: 40, markRead: 5, refused: 'mark 2 messages read: server refused'}))
+
+        fireEvent.click(screen.getByLabelText('Apply Newsletters to stored mail'))
+        await waitFor(() => expect(screen.getByText('Apply rule now')).toBeTruthy())
+        fireEvent.click(screen.getByText('Apply rule now'))
+
+        await waitFor(() => expect(screen.getByText('5 marked as read.')).toBeTruthy())
+        expect(screen.getByText('The rest was refused: mark 2 messages read: server refused')).toBeTruthy()
         expect(onChanged).toHaveBeenCalled()
     })
 

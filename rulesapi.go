@@ -109,6 +109,9 @@ type RuleBackfillDTO struct {
 	// Cancelled reports that the run stopped early, so the counts above are of the work that had
 	// already landed. That work is irreversible, so it is reported rather than hidden.
 	Cancelled bool `json:"cancelled"`
+	// Refused describes the part of a run that was refused when the rest landed: the counts above are
+	// what was done and this is what was not. It is empty for a preview and for a run that fully landed.
+	Refused string `json:"refused"`
 }
 
 // RuleBackfillProgressDTO is the JSON-serialisable view of how far a backfill has got, carried on the
@@ -135,13 +138,35 @@ func (a *App) PreviewRuleBackfill(ruleID string) (RuleBackfillDTO, error) {
 }
 
 // RunRuleBackfill applies the named rule to the mail already in the mailboxes and reports what it did.
-// The counts are of work that succeeded, so a partially refused run reports the part that landed and
-// returns the error describing the rest.
+// The counts are of work that succeeded; backfillRunResult decides how a refusal travels with them.
 func (a *App) RunRuleBackfill(ruleID string) (RuleBackfillDTO, error) {
 	ctx, done := a.beginBackfill()
 	defer done()
 	counts, err := a.ruleBackfill.Run(ctx, ruleID, a.emitBackfillProgress)
-	return ruleBackfillToDTO(counts), summariseBackfillError(err)
+	return backfillRunResult(counts, err)
+}
+
+// backfillRunResult shapes a run's outcome for the binding. A Wails binding that answers a value and an
+// error rejects its promise, so the value never reaches the page: a run refused in part while the rest
+// landed therefore answers no error, carrying the refusal in Refused beside the counts of what was done,
+// since that work is irreversible and the user has to be told it happened. A run that changed nothing
+// still answers the error, so a run refused outright reads as the failure it is.
+func backfillRunResult(counts application.RuleBackfillCounts, err error) (RuleBackfillDTO, error) {
+	dto := ruleBackfillToDTO(counts)
+	summary := summariseBackfillError(err)
+	if summary == nil {
+		return dto, nil
+	}
+	if !backfillLanded(counts) {
+		return dto, summary
+	}
+	dto.Refused = summary.Error()
+	return dto, nil
+}
+
+// backfillLanded reports whether a run changed anything at all.
+func backfillLanded(c application.RuleBackfillCounts) bool {
+	return c.MarkRead > 0 || c.Flag > 0 || c.Move > 0 || c.Destroy > 0
 }
 
 // maxReportedBackfillFailures bounds how many of a backfill's failures reach the interface. A backfill
