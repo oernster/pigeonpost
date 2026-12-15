@@ -1,12 +1,10 @@
 # PigeonPost: Features Plan
 
 > The triaged feature backlog: net-new candidates beyond what has shipped and beyond
-> the committed roadmap (the README's Planned line). Verdict taxonomy
-> (**Do** / **Design** / **Defer** / **Park**), read against the domain / application
-> / adapter split, the coverage gate and the structural tests that enforce it. Ordering
-> protects the paid-down debt: expose built value and confirm the trust boundary
-> first, hold the platform-scale items until their prerequisites exist so nothing
-> lands as new debt.
+> the committed roadmap (the README's Planned line). Each entry is parked with the
+> prerequisite or demand that would reopen it, read against the domain / application
+> / adapter split, the coverage gate and the structural tests that enforce it; the
+> won't-dos below are confirmed.
 
 ---
 
@@ -62,9 +60,3 @@ local-only archiving lands (would pair with local-archive import).
 - **No** hosted PigeonPost account or relay, including as a fix for the
   snooze/send-later "app must be running" constraint. The absence of a cloud in
   between is a load-bearing wall, not a limitation to engineer away.
-
----
-
-## Suggested sequence
-
-1. Everything under Park stays parked until its prerequisite/demand appears.

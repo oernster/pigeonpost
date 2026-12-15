@@ -4,8 +4,8 @@
 
 `UI -> Application -> Domain <- Infrastructure`
 
-Dependencies point inward. The Domain is the stable core and depends on nothing. Every rule below is
-enforced by a test in `tests/structural/` (`boundary_test.go` for the layers, `network_test.go` for
+Dependencies point inward. The Domain is the stable core and depends on nothing. Every rule in the table below
+is enforced by a test in `tests/structural/` (`boundary_test.go` for the layers, `network_test.go` for
 the outbound list), not by convention.
 
 | Invariant | Enforcing test |
@@ -114,14 +114,15 @@ Sync and read:
 Summaries are asked for with the extended body structure that tells the list whether each message
 carries an attachment: a folder's whole set on a full fetch, only the UIDs the cache lacks on an
 incremental one (see IMAP connections). One message the client cannot decode ends the entire FETCH and
-closes the connection with it, so the summary fetch (`fetchScoped`, behind `FetchMessages`,
-`FetchMessagesValidity` and `FetchMessagesByUID`) asks again on another connection for everything
+closes the connection with it, so the summary fetch (`fetchScoped`, behind `FetchMessagesValidity`
+and `FetchMessagesByUID`; `FetchMessages` reaches it through the former) asks again on another connection for everything
 except the structure (`fetchSummaries`, gated on `isBodyStructureError`). A message/rfc822 part carrying
 NIL where its envelope belongs is the measured case, reproduced against the pinned library: without the
 second attempt a single such message costs the folder every summary it holds, which is what emptied a
-Gmail All Mail. The trade is stated rather than hidden: the fallback loses the paperclip for that folder,
-since nothing read a structure, while every message still arrives. It is whole-folder rather than
-per-message because the parse takes the connection down; confining the loss would mean fetching in
+Gmail All Mail. The trade is stated rather than hidden: the fallback loses the paperclip for every message in that
+fetch (the whole folder on a full fetch, the new UIDs on an incremental one), since nothing read a
+structure, while every message still arrives. It covers the whole fetch rather than one message because
+the parse takes the connection down; confining the loss would mean fetching in
 batches, which was weighed and left alone: across six real accounts the fallback fired on no folder at
 all (TECH_DEBT.md, "Looks like debt"). A folder that syncs normally is unaffected, since
 the second attempt is made only after the first has failed in that particular way.
@@ -425,7 +426,7 @@ sitting on the bar (the close cross) reaches that control rather than starting a
 
 Compose discard guard: every discard path out of the compose window (backdrop click, Escape, the
 close cross, Cancel) routes through one guard in `ComposeModal`: a compose the user has actually
-edited (the autosave's dirty flag) that still holds content confirms "Discard message?" before
+edited (the autosave's dirty flag or a file picked by path) that still holds content confirms "Discard message?" before
 closing, so a stray click, such as the one that refocuses the app window onto the backdrop, can
 never silently lose a message. An untouched or emptied-out compose closes at once. Send and Save
 draft close directly, having preserved the message. A confirmed discard does two things before it
@@ -587,9 +588,9 @@ All Mail. This was not theoretical: a rule named for destroying LinkedIn mail wa
 30 of the messages it reported destroying.
 
 `domain.Account.ExpungeArchivesInPlace` names the providers this applies to, matched on the incoming host
-exactly as `SavesSentServerSide` matches the outgoing one; `application.purgeViaTrash` takes the route
-Gmail does honour: move the messages to the Trash, then expunge them from the Trash. It reports whether it
-handled the deletion, so the three permanent-delete callers (the single delete, the batched one and the
+exactly as `SavesSentServerSide` matches the outgoing one; `application.purgeViaTrashReporting` takes the
+route Gmail does honour: move the messages to the Trash, then expunge them from the Trash. It reports
+whether it handled the deletion and which messages left the folder, so the three permanent-delete callers (the single delete, the batched one and the
 rule executor's destroy) keep their original single-step route on every other provider and no port changed
 shape to carry it. The hop is skipped where it cannot help: inside Trash, where an expunge already
 deletes; also on an account with no Trash folder, where there is nowhere to hop to. A message the server moves
@@ -801,9 +802,8 @@ Mail as three rows with three UIDs, so reading it in one left the others bold un
 to be opened and synced, showing as unread mail the user had just read. Sameness is
 `(message_id, date_ms, from_address, subject)` within the one account; an empty Message-ID matches
 nothing, since otherwise every message without one would be treated as the same message. Message-ID alone
-is not enough; the alternative was measured rather than assumed: across two real accounts more than
-900 messages share one with another row. Those collisions were then inspected and are the same message
-stored twice, differing only in UID and stored size, so updating each of them is correct. Only the cache
+is not enough: it is shared across rows far too often to be an identity key (measured under the unread
+counts below). Those collisions were inspected and are the same message stored twice, differing only in UID and stored size, so updating each of them is correct. Only the cache
 is propagated, never the pending intent, which belongs to the message the caller named: where a server
 shares flags between the copies its own push covers them all. Where one does not, the next sync of
 that folder replaces its rows and the server's truth wins. `UnreadCounts` is the single derived-total choke
@@ -924,8 +924,8 @@ move wins, a destroy ends evaluation for that message and `StopProcessing` ends 
 destroyed message never enters the local store: `MailActions.DeleteMany` with an empty trash path marks
 `\Deleted` and expunges where the message stands, with no Trash copy and nothing to tidy up afterwards.
 That single step is wrong on a provider that archives on an expunge rather than deleting, where it left
-every message a destroying rule claimed to remove sitting in Gmail's All Mail; `purgeViaTrash` takes the
-two-step route there instead (see Permanent deletion above).
+every message a destroying rule claimed to remove sitting in Gmail's All Mail; `purgeViaTrashReporting` (the
+reporting form of `purgeViaTrash`) takes the two-step route there instead (see Permanent deletion above).
 Moves are batched per destination through `MoveMany`. Three guards bound the destruction, each pinned by
 a test: rules run on the **Inbox only**, so mail the user has already filed by hand is never touched;
 they act on **arrivals only** (an id the local store does not hold), so adding a rule never reaches
@@ -1001,6 +1001,10 @@ The facade derives a cancellable context per run and publishes its cancel for `C
 clearing it under a generation so a finished run cannot strand a newer one. A cancel is NOT an
 error: the counts come back with `Cancelled` set, reporting the work that had already landed. A
 backfill's work is irreversible, so a cancel that reported nothing would be a lie about the mailbox.
+A run refused in part while the rest landed answers no error either: `backfillRunResult` carries the
+summarised refusal in `RuleBackfillDTO.Refused` beside the counts of what was done, because a Wails
+binding that returns an error rejects its promise and the counts would never reach the page. A run
+that changed nothing still returns the error, so a run refused outright reads as the failure it is.
 
 What does reach the interface is bounded. A backfill acts on thousands of messages, so a failing
 server can produce thousands of errors; `summariseBackfillError` shows the first
@@ -1191,7 +1195,9 @@ is temporarily unavailable becomes `errServerUnavailable` (checked before either
 outage never sends the reader to a correct password),
 a server that declines the credential becomes `errSignInRefused`, a server that states it wants an
 application-specific password becomes `errAppPasswordRequired` and a reply the client cannot decode
-becomes `errUnreadableResponse`. `App.mailError` wraps it: where the translation replaces the original it
+becomes `errUnreadableResponse`. `App.mailError` wraps it. It first records and removes any
+`ErrSentCopyNotSaved`, since a lost Sent copy belongs to a message that was delivered and must never
+reach the interface as a failed send. Then, where the translation replaces the original it
 records the original through `errlog` first, because a message fit to read asserts a cause and asserting
 a cause is exactly when the evidence for it stops being available. An error passed through unchanged
 still carries its own detail, so it is not recorded and the log stays a list of the cases where something
@@ -1235,7 +1241,7 @@ decoder prefix, that last being a string match only because the library raises n
 The send surface reaches the translator through the same wrapper as every other binding. It did not
 always: send and Save draft returned the raw transport error, so a mailbox refusing authenticated
 submission surfaced as the server's own text with no reading of it. Send, Save draft, a reopened
-draft's file fetch (`DraftAttachments`), sync, the message actions and the account wizard's add and
+draft's file fetch (`DraftAttachments`), sync, the move, copy, junk and delete actions and the account wizard's add and
 update now route through `mailError`, which is what
 makes a refusal legible at the point it happens. The wizard was the last of those and mattered most: it
 is where a credential is first offered, so a refusal there is the ordinary outcome rather than a fault; a sign-in message that never reached it would have missed the case it was written for.
@@ -1260,8 +1266,8 @@ in `app_actions.go` still return the raw error, as do the meeting sends in `sche
 - The React front end has its own Vitest and jsdom suite: a coverage gate on the pure logic modules, a
   structural boundary test that keeps them pure and a module-size test holding the same 400-line limit
   the Go guard holds, with `App.tsx`, the one module over it, exempt by decision and held under the
-  ceiling recorded for it. The boundary test names 42 pure modules; the coverage gate in `vite.config.ts`
-  lists 36 of them, leaving out `tz`, `folderPaths`, `threads`, `outbox`, `tagColours` and `categories`.
+  ceiling recorded for it. The coverage gate in `vite.config.ts` covers the pure modules the boundary
+  test names except `tz`, `folderPaths`, `threads`, `outbox`, `tagColours` and `categories`.
   `src/test/setup.ts` points `localStorage` and `sessionStorage` at jsdom's storage, because Node 25 and
   later define Web Storage getters of their own that answer undefined without a flag; the suite then runs
   on any Node version. Two further
@@ -1452,19 +1458,20 @@ name, organisation, title, note, birthday and slices of `ContactEmail`, `Contact
 addresses, each a labelled value, plus an opaque passthrough: the vCard property lines the model does not
 hold, kept so an export writes them back) and `ContactGroup` (id, name, member contact ids, with `With*` copy methods for membership).
 Calendar: `Calendar` and `Event` (id, ICS UID, summary, start/end, all-day flag, location,
-description and an optional recurrence rule), with time entering only as already-resolved values, the
+description and an optional recurrence rule); time enters only as already-resolved values, so the
 domain still reads no wall clock.
 
-**Application.** New ports mirroring the mail stores: `ContactStore` (list, get, save, delete contacts
-and groups) and `CalendarStore` (calendars, events and preserved passthrough components). Import and export sit behind a codec seam
-so the use case is format-agnostic: a `ContactCodec` interface with `Decode([]byte) ([]domain.Contact,
-error)` and `Encode([]domain.Contact) ([]byte, error)`, implemented once per format and a
+**Application.** Ports mirroring the mail stores: `ContactStore` (list, get, save and delete contacts;
+list, save and delete groups; read a stored contact's passthrough) and `CalendarStore` (calendars, events and preserved passthrough components). Import and export sit behind a codec seam
+so the use case is format-agnostic: a `ContactCodec` interface with `DecodeImport([]byte) ([]domain.Contact,
+int, error)` (the int counts records skipped because they cannot form a contact, so one bad record
+costs only itself) and `Encode([]domain.Contact) ([]byte, error)`, implemented once per format and a
 `CalendarCodec` likewise. The facade picks the codec for the chosen format
 (`contactCodec`) and hands it to the `ImportContacts` / `ExportContacts` use case, which reconciles by id,
 then a shared email address, then display name for a contact with no email, so a re-import updates rather
 than duplicates.
 
-**Infrastructure.** New adapters implementing the ports: `storage` gains `contact`, `contact_email`,
+**Infrastructure.** Adapters implementing the ports: `storage` holds `contact`, `contact_email`,
 `contact_phone`, `contact_address`, `contact_group` and `contact_group_member` tables, plus `calendar` and
 `event` tables. Codec adapters: `vcard` (emersion/go-vcard) and `csv`
 (stdlib `encoding/csv`) for contacts, plus `ics` (emersion/go-ical) for calendar. Two contact codecs
@@ -1476,8 +1483,8 @@ named two categories or one; PHOTO, LOGO and SOUND (inline media) and PRODID and
 stamps) are dropped; no line naming a modelled property is kept, so a stale copy cannot contradict an
 edit. `ContactService.SaveContact` carries the stored passthrough across an edit through
 `ContactStore.ContactPassthrough`, since the form never sees it; it lives in `contact.vcard_passthrough`.
-The pure decode/encode logic lives in these packages and is unit-tested (between 93% and 98% each when
-last measured; see TESTING.md). They sit outside the 100% gate, which covers the domain and application layers only.
+The pure decode/encode logic lives in these packages and is unit-tested (see TESTING.md for the measured
+coverage). They sit outside the 100% gate, which covers the domain and application layers only.
 
 **Automatic collection.** `ContactService.CollectAddresses` adds a minimal contact (the address as
 its display name) for each given address not already anywhere in the address book, case-insensitively
@@ -1528,7 +1535,8 @@ already-resolved values so the domain still reads no wall clock (the date lists 
 comma-separated Unix milliseconds and the recurrence id as milliseconds). Expansion needs an RRULE
 parser, which the domain must not depend on, so it lives behind a new Application port,
 `RecurrenceService` (`Expand` an event into `EventInstance` occurrences within a window; `TruncateBefore`
-rewrite a rule to end before a time), implemented in `infrastructure/recurrence` over the pure-Go
+rewrite a rule to end before a time; `SplitCountForward` reduce a COUNT rule for the forward half of a
+split), implemented in `infrastructure/recurrence` over the pure-Go
 `teambition/rrule-go` library. `CalendarService.ListEventInstances(from, to)` groups events by series
 (UID or id when absent), expands each master, suppresses the generated occurrence an override replaces
 and merges one-off events, all sorted by start; a malformed rule degrades to a single instance rather
@@ -1800,14 +1808,14 @@ GPL-3.0 compatible.
 | SMTP send | emersion/go-smtp | Pairs with the suite. |
 | MIME parse/build | emersion/go-message | Production-tested in real clients. |
 | Emoji data | emojibase-data (Unicode CLDR) | Names, emoticons and shortcodes come from the package rather than a hand-typed list; MIT licensed. |
-| SASL | emersion/go-sasl | SASL PLAIN for SMTP AUTH. |
+| SASL | emersion/go-sasl | SASL PLAIN for SMTP AUTH; the XOAUTH2 client is the app's own, since go-sasl ships none. |
 | Calendar ICS | emersion/go-ical | RFC 5545 round-trip (Thunderbird and Outlook). |
 | Contacts vCard | emersion/go-vcard | vCard 3/4 round-trip. |
 | Contacts CSV | stdlib encoding/csv | Outlook bulk contact import/export (Outlook exports CSV, not vCard). |
 | CalDAV / CardDAV | emersion/go-webdav | Two-way sync affordable in Go. |
 | Storage | modernc.org/sqlite (pure Go, no CGO) + FTS5 | Local-first, single-writer/multi-reader. |
 | Credentials | zalando/go-keyring | OS keychain; never in the DB. |
-| Front end | React 18 + TypeScript (Vite) | Existing React/TS + Wails lineage. |
+| Front end | React + TypeScript (Vite) | Existing React/TS + Wails lineage. |
 | List virtualisation | @tanstack/react-virtual | Draws only the rows on screen; a real 48,700-message Trash that froze when drawn whole no longer does. |
 | Drag/drop | native HTML5 drag-and-drop | Message-to-folder, folder reparent and reorder. The pane's edge auto-scroll and the drop confirmation are the app's own; the engine's are unusable or absent. |
 | Rich-text compose | TipTap (ProseMirror) | Clean, sanitisable, email-safe HTML. |

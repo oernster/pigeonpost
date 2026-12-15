@@ -6,9 +6,9 @@ How to set up, run, test, build and package PigeonPost from source.
 
 | Tool | Version | Notes |
 |---|---|---|
-| Go | 1.26 or newer | The floor is the `go` directive in `go.mod`. Its `toolchain` line names go1.26.12, the first release carrying the standard-library security fixes the code needs; an older Go downloads it on first build (Go's default `GOTOOLCHAIN=auto`). |
-| Node.js | 20.19, 22.13 or 24 and newer | The floor is the front-end test runner's (jsdom); Node 24 and Node 26 verified. Ships with npm. |
-| Wails CLI | v2.17 | `go install github.com/wailsapp/wails/v2/cmd/wails@v2.17.2`, matching the Wails module in `go.mod` |
+| Go | the `go` directive in `go.mod` | Its `toolchain` line names the first release carrying the standard-library security fixes the code needs; an older Go downloads it on first build (Go's default `GOTOOLCHAIN=auto`). |
+| Node.js | the floor jsdom's `engines` field declares | jsdom is the front-end test runner's DOM, so its floor is the project's. Ships with npm. |
+| Wails CLI | the Wails module version in `go.mod` | `go install github.com/wailsapp/wails/v2/cmd/wails@<that version>` |
 | WebView2 runtime | current | Pre-installed on Windows 11. Wails uses the system WebView. |
 | PowerShell | 7+ | For `build.ps1` and `test.ps1` on Windows. |
 
@@ -61,7 +61,7 @@ Two logs sit beside the database, in the same folder (`%APPDATA%\PigeonPost\` on
 ## Project layout
 
 ```text
-main.go + app.go + one binding file per feature surface (accounts, mail, folders, send, draft recovery, outbox, snooze, tags, rules, rules files, templates, calendar, CalDAV, contacts, scheduling, export, .eml files, updates, About) + the background goroutines (mailnotifier.go, alarmscheduler.go, outboxdispatcher.go, the snooze scheduler) + mailerrors.go (turns a mail server's own words into a message fit to read, recording the original through errlog) + dto.go + clock.go   composition root + Wails facade (package main)
+main.go + app.go + one binding file per feature surface (accounts, mail, folders, send, draft recovery, outbox, snooze, tags, rules, rules files, templates, calendar, CalDAV, contacts, scheduling, export, .eml files, updates, About) + the background goroutines (mailnotifier.go, alarmscheduler.go, outboxdispatcher.go, the snooze scheduler) + mailerrors.go (turns a mail server's own words into a message fit to read, recording the original through errlog) + dto.go + clock.go + app_actions.go (mail actions) + mailto*.go and openurl_*.go (the per-OS mailto and browser hand-offs) + lifecycle.go   composition root + Wails facade (package main)
 internal/domain/            pure value objects, no IO (100% test gate)
 internal/application/        use cases + port interfaces (100% test gate)
 internal/infrastructure/
@@ -74,7 +74,7 @@ internal/infrastructure/
     message/                shared RFC 5322 MIME builder (used by smtp and imap)
     ics/                    emersion go-ical calendar codec (RFC 5545 round-trip, recurrence, iTIP scheduling)
     recurrence/             RRULE expansion over teambition/rrule-go
-    vcard/                  emersion go-vcard contacts codec
+    vcard/                  emersion go-vcard contacts codec (plus the passthrough that keeps card properties the model does not hold)
     csv/                    Outlook CSV contacts codec
     rulefile/               filter-rule set file codec (the readable JSON behind rule export and import)
     caldav/                 two-way CalDAV calendar sync client
@@ -149,7 +149,7 @@ size the glyph as it needs, the folder list by height and the title bar inside a
 ARCHITECTURE.md). Dropping a new PNG into `assets/` is enough to generate it; naming it in `icons.ts` is
 what puts it on screen.
 
-The masters differ in size and need not match: most carry roughly 1254px on their longest side, while
+The masters differ in size and need not match: most carry 1254px on their longest side (`junk` and `sent-messages` a little more), while
 `File` and `mail` are still the original 512px drawings. What actually bounds the generated
 height is the shortest ink height among them, since artwork is only ever reduced and never enlarged. That
 is `File` at 360px of ink. Raising `--titlebar-glyph-size` means raising `glyphHeight` with it; 360px is
@@ -203,7 +203,8 @@ Outputs:
 ### macOS (Apple Silicon)
 
 Prerequisites: an arm64 Mac with the Xcode command line tools, Go and Homebrew; the script
-installs the Wails CLI, Node and `create-dmg` itself when they are missing.
+installs the latest Wails CLI, Node and `create-dmg` itself when they are missing, so install the
+CLI matching `go.mod` first if the latest has moved past it.
 
 ```bash
 bash builddmg.sh

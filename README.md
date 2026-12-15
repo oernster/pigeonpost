@@ -116,7 +116,9 @@ crash.
   `javascript:` link, say) says that instead. A site name written with lookalike letters from another
   alphabet shows in its `xn--` form, so it cannot pass for the real one. Emoticons and shortcodes such as
   `:)` and `:tada:` show as their emoji while the stored message keeps what the sender wrote; hovering an
-  emoji names it. Attachments save from the reader (cached for offline). Sync runs per account with its
+  emoji names it. Attachments save from the reader one at a time or all at once into a folder you pick (cached for
+  offline); an attached email opens in the in-app viewer and any message saves as a standard `.eml` file
+  other mail clients open. Sync runs per account with its
   own progress cue.
 - **Compose**: TipTap rich text, To/Cc/Bcc, reply, reply-all and forward (Ctrl+R, Ctrl+Shift+R and
   Ctrl+L), file or message attachments
@@ -324,8 +326,8 @@ candidates parked beyond these are triaged with their rationale in
 | Concern | Choice |
 |---|---|
 | Shell | Wails v2 (Go + system WebView) |
-| Backend | Go 1.26+ |
-| Front end | React 18 + TypeScript (Vite) |
+| Backend | Go |
+| Front end | React + TypeScript (Vite) |
 | Mail | emersion go-imap / go-smtp / go-message |
 | Storage | modernc.org/sqlite (pure Go) + FTS5 |
 | Credentials | OS keychain (zalando/go-keyring) |

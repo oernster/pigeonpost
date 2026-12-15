@@ -172,7 +172,8 @@ reads. Loading by default is a setting, off unless chosen.
 ### Links leave through the browser
 
 Every link opens in the default browser, never inside the app. Only http,
-https and mailto addresses are handed over.
+https and mailto addresses are handed over, however the scheme is
+capitalised.
 
 - **Rather than:** following links in the app's own window.
 - **Gains:** a message cannot steer the app to a file or any other scheme.
@@ -534,7 +535,7 @@ been recorded as done.
   mail of its own accord.
 - **Costs:** mail already filed is untouched until the rule is applied by
   hand. Mail another program moves into the Inbox comes back under a new UID
-  and counts as new (TECH_DEBT.md item 2).
+  and counts as new, a gap recorded with the technical debt.
 
 ### Exceptions shown as a list of their own; a new rule narrows
 
@@ -569,12 +570,15 @@ every account, including any added later.
 The Now button applies one rule across every folder of the accounts it
 covers. It first counts what the rule would do and acts only once agreed.
 Moves and deletions go in bounded batches. Cancel is read between batches,
-never inside one; the report then states what had already happened.
+never inside one; the report then states what had already happened. A run
+the server refuses in part reports what it did, then what was refused; a
+run that changed nothing reports the failure alone.
 
 - **Rather than:** cancelling inside a batch, which left a batch moved on
   the server while the cache still listed it where it had been.
 - **Gains:** the cache and the server cannot drift apart mid-run; the
-  confirmation quotes measured counts.
+  confirmation quotes measured counts; work done before a refusal is always
+  reported.
 - **Costs:** a cancel waits for the batch in flight to finish.
 
 ### Rule sets travel by name
@@ -660,7 +664,8 @@ discard. Closing an edited message asks first.
 ### People emailed join the address book
 
 When a message is sent or scheduled to send later, each recipient not
-already in the address book is added as a minimal contact. A setting on the Contacts page turns it off; it starts on.
+already in the address book is added as a minimal contact. A setting on the
+Contacts page turns it off; it starts on.
 
 - **Rather than:** an address book filled only by hand.
 - **Gains:** suggestions in the address fields grow from use.
@@ -691,6 +696,25 @@ kinds the app does not handle are kept verbatim.
 - **Rather than:** modelling only what is shown and losing the rest.
 - **Gains:** an export from PigeonPost carries what the import brought.
 - **Costs:** data is held that the app neither shows nor edits.
+
+### A contact keeps the card lines it does not read
+
+A vCard property the contact model does not hold (a nickname, a web link,
+categories, a vendor's own property) is kept as the line the card wrote and
+written back into the card on export; an edit made in the app keeps it too.
+A property the model holds is never kept this way, so a stale copy cannot
+contradict an edit. Photos, logos and sounds are dropped, as are the lines
+naming the program that wrote the card and when.
+
+- **Rather than:** decoding the extra properties into fields, which cannot
+  tell a list of categories from one category holding a comma; keeping inline
+  photos along with everything else.
+- **Gains:** a card goes back out with what it came in with, its parameters
+  and groups as written; an import does not fill the database with image
+  data.
+- **Costs:** a photo does not survive a round trip. The middle name, prefix
+  and suffix are lost too, with the finer parts of an address: they live
+  inside properties the model holds. CSV carries none of it.
 
 ### Each event carries its own time zone
 
@@ -756,8 +780,9 @@ programs actually write.
 Contacts import and export as vCard and as CSV.
 
 - **Rather than:** vCard alone.
-- **Gains:** vCard round-trips with Thunderbird; CSV covers Outlook's bulk
-  export, which does not write vCard.
+- **Gains:** vCard carries back what it brought, apart from photos and the
+  finer parts of a name or address; CSV covers Outlook's bulk export, which
+  does not write vCard.
 - **Costs:** two codecs to keep correct.
 
 ## The interface
@@ -941,16 +966,20 @@ explicitly to skip it for a local test build, which is never released.
 The version lives in one file read by the app and stamped into each package.
 The icons and glyphs are generated from masters; every release build runs
 the generator and its output is committed. Line endings are declared by the
-repository rather than left to each machine.
+repository rather than left to each machine. The Go release the code needs
+for its security fixes is named in the module file, so an older Go fetches
+it on the first build.
 
-- **Rather than:** versions written where needed; generated artwork kept
+- **Rather than:** versions written where needed; a required Go release
+  stated only in the developer notes; generated artwork kept
   out of the repository; each machine's own line-ending setting, which had
   git reporting files modified with nothing changed.
 - **Gains:** nothing drifts; a plain build of a fresh clone needs no
   generator run; a real change cannot hide among phantom ones.
 - **Costs:** a changed master and its regenerated output have to be
   committed together; a checkout made before the line-ending rule may hold
-  old endings until refreshed.
+  old endings until refreshed; a first build on an older Go needs the
+  network to fetch the named release.
 
 ### GPL-3.0 with an attribution term
 

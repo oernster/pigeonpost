@@ -70,7 +70,7 @@ documented here.
 | `internal/infrastructure/pop3` | unit on the response and UIDL parsing, the client's protocol handling against a scripted server and the batched delete against a loopback server; live download excluded | local TCP server |
 | `internal/infrastructure/ics` | unit on the RFC 5545 codec round-trip, recurrence and scheduling payloads | none |
 | `internal/infrastructure/recurrence` | unit on RRULE expansion and truncation | none |
-| `internal/infrastructure/vcard` | unit on the vCard codec round-trip | none |
+| `internal/infrastructure/vcard` | unit on the vCard codec round-trip, the vCard 2.1 reading and the passthrough that keeps the properties the model does not hold | none |
 | `internal/infrastructure/csv` | unit on the Outlook CSV codec round-trip | none |
 | `internal/infrastructure/rulefile` | unit on the rules-file JSON codec: the round trip of every field, the readable shape (indented, ending in a newline, no folder id in it), an empty export and the refusals (not a rules file, malformed JSON, a later format version) | none |
 | `internal/infrastructure/caldav` | unit against a local stub CalDAV server (httptest) | local HTTP server |
@@ -83,7 +83,7 @@ documented here.
 | `internal/infrastructure/taskbar` | unit on the pure label formatting and the balloon-suppression rule, plus a source scan holding the chime call in `Notify` rather than in the balloon; Win32 overlay excluded | none |
 | `internal/infrastructure/sound` | unit on the three chimes' synthesis and WAV encoding, including that they are scored with different note counts and render to different audio; the winmm playback call excluded | none |
 | `internal/installer` | unit on payload extraction and paths | temp dir |
-| `main` (the Wails facade) | unit on its pure helpers only: mailto parsing, attachment decoding and the encoding that hands a reopened draft's files back to the composer (round-tripped through the decoder), the Outbox row mapping, the mail-error translations with their recording of the error each replaces, the sync entry points recording every failure once, a lost Sent copy recorded rather than reported as a failed send, the resurfaced-snooze notification text with its wire mapping, the rule-backfill error summariser and how a partly refused run carries its counts, the reminder filter that skips occurrences a sleep left behind, the outbox recovery's logging, the count of a partly refused bulk action, plus the DTO wire shape; two source scans hold the send and account-setup surfaces to routing their errors through the translator | none |
+| `main` (the Wails facade) | unit on its pure helpers only: mailto parsing, attachment decoding and the encoding that hands a reopened draft's files back to the composer (round-tripped through the decoder), the Outbox row mapping, the mail-error translations with their recording of the error each replaces, the sync entry points recording every failure once, a lost Sent copy recorded rather than reported as a failed send, the resurfaced-snooze notification text with its wire mapping, the rule-backfill error summariser and how a partly refused run carries its counts, the reminder filter that skips occurrences a sleep left behind with the occurrence end it measures against, the link-scheme check that decides which URLs reach the operating system (matched case-insensitively), the recording of a snooze that came due with its message gone, the outbox recovery's logging, the count of a partly refused bulk action, plus the DTO wire shape; two source scans hold the send and account-setup surfaces to routing their errors through the translator | none |
 | `tests/structural` | AST scan of the source tree | file reads |
 
 ## Coverage floors
@@ -102,7 +102,7 @@ not a gate.
 | internal/infrastructure/keychain | 100% | account and CalDAV calendar password paths via go-keyring's in-memory mock |
 | internal/infrastructure/rulefile | ~97% | the rules-file codec (pure): the field round trip, the readable shape, the empty and unscoped cases and every refusal; only the `json.MarshalIndent` error branch is uncovered, which a plain struct tree cannot reach |
 | internal/infrastructure/recurrence | ~97% | RRULE expansion and truncation; a few defensive edges uncovered |
-| internal/infrastructure/vcard | ~98% | vCard codec round-trip |
+| internal/infrastructure/vcard | ~98% | vCard codec round-trip, vCard 2.1 reading and the passthrough |
 | internal/infrastructure/sound | ~97% | the three notification chimes' synthesis, normalisation and WAV encoding (pure); only the winmm playback call is excluded |
 | internal/infrastructure/oauth | ~95% | token flow against stubbed endpoints; real-network edges excluded |
 | internal/infrastructure/update | ~88% | the GitHub latest-release source against an injected fake client; the live-wired constructor and defensive request/read branches excluded |
@@ -111,14 +111,14 @@ not a gate.
 | internal/infrastructure/remoteimage | ~92% | the SSRF guard and the resolver for parked images and parked CSS backgrounds against stub servers; the live-wired constructor excluded |
 | internal/infrastructure/csv | ~96% | Outlook CSV codec round-trip |
 | internal/infrastructure/caldav | ~82% | request and parse logic against a stub server; live-server edges and the live-wired writer factory excluded |
-| internal/infrastructure/storage | ~79% | logic and error paths covered, including keyset message pagination, the atomic tag-keyword and flag-pending sync writes, the folder-baseline mark, the archive reporting no unread on any surface and a flag change reaching every cached copy of its message; see exclusions |
+| internal/infrastructure/storage | ~80% | logic and error paths covered, including keyset message pagination, the atomic tag-keyword and flag-pending sync writes, the folder-baseline mark, the archive reporting no unread on any surface and a flag change reaching every cached copy of its message; see exclusions |
 | internal/infrastructure/imap | ~76% | the source adapter's pure helpers plus the fetch, listing, sign-in, bulk, replay, parked-connection and IDLE growth paths against a scripted local server; the wire-to-domain and HTML logic lives in `mailparse`; excluded: live append (Drafts and Sent), the one-message flag and tag setters, copy, folder create, rename and delete, the body fetch and the IDLE watcher's reconnect loop |
 | internal/infrastructure/smtp | ~78% | the detectors, `authError`, the temporary-reply marking and `Send` against a scripted loopback server; the OAuth and keychain branches of the SASL client setup excluded |
 | internal/infrastructure/runlog | ~63% | opening, the start line, the size reset and the logger redirect covered; the Windows call that points the process's error output at the file excluded |
 | internal/infrastructure/pop3 | ~57% | response and UIDL parsing, the client protocol and the batched delete covered against scripted servers; the source's live sign-in and download excluded |
 | internal/installer | ~22% | extract and paths covered; Win32 side effects excluded |
 | internal/infrastructure/taskbar | ~17% | the pure label formatting, the balloon-suppression rule and the no-op stub covered; the Windows-only Win32 overlay excluded, with a source scan standing in for the chime's placement inside it |
-| main package | ~11% | composition root and the Wails facade, excluded; the covered statements are the package's own pure helpers, which carry unit tests of their own (mailto parsing, attachment decoding and encoding, the mail-error translations with the sync-failure and lost-Sent-copy recording, the resurfaced-snooze announcement text with its wire mapping, the rule-backfill error summariser, plus the wire shapes of the rule, rules-file, template and outbox DTOs) |
+| main package | ~12% | composition root and the Wails facade, excluded; the covered statements are the package's own pure helpers, each listed in the `main` row of the table above |
 | installer app, tools/genicons, tools/stampassets | 0% | GUI and one-shot tooling, excluded |
 
 ## Documented exclusions (and why)
@@ -299,7 +299,7 @@ npx vitest run --coverage   # enforce the pure-module coverage gate
   The guide's section headings are sticky, opaque and spaced by padding, so the text passing under one
   cannot show through. The attached-email viewer is a flex column that does not scroll, with the body the
   one part that shrinks and scrolls. Each was measured in a browser on the real stylesheets before it was
-  written down, since jsdom lays nothing out. The eleventh holds every concern file under
+  written down, since jsdom lays nothing out. One more holds every concern file under
   `src/styles/` to the 500 lines ARCHITECTURE.md gives as the split figure; it was watched to fail on a
   planted 501-line file. The rules above read their rule through `ruleBlock`, which searches every
   stylesheet and fails when none holds the selector, so splitting a file cannot leave a negative check

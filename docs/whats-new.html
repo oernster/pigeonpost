@@ -53,13 +53,31 @@
             fool. A large mailbox now syncs in seconds over a single login; a provider outage is named as
             one and mail sent during it waits in the Outbox. Before that, meeting invitations and
             cancellations were tied to the people entitled to send them, a refused move stopped losing
-            the message and a reopened draft kept its attachments. The newest release shows where a link
-            really goes before you click it and turns emoticons into emoji; the one before redrew the
-            compose icon.</p>
+            the message and a reopened draft kept its attachments. The newest release closes every known
+            security flaw the app could reach, keeps the contact detail a vCard carries beyond the
+            address book's own fields and reports a partly refused rule run in full; the one before
+            showed where a link really goes before you click it.</p>
     </section>
 
     <section class="section" id="whats-new">
         <div class="changelog">
+
+            <div class="group">
+                <div class="ver-tag">v2.16.0</div>
+                <h3>Security updates; contacts keep their detail</h3>
+                <ul>
+                    <li>The message editor is updated to close reported flaws in how it handled pasted
+                        content; a newer Go release and newer libraries close every known vulnerability
+                        the app's own code could reach</li>
+                    <li>A vCard keeps what the address book has no field for, such as nicknames, web links
+                        and categories; it is written back on export and editing the contact leaves it alone.
+                        Photos, middle names and PO boxes are still not kept</li>
+                    <li>A rule run the server refuses in part reports what it did, then what was refused,
+                        rather than the error alone</li>
+                    <li>A link whose address starts with a capitalised scheme, such as HTTPS://, now opens
+                        in your browser</li>
+                </ul>
+            </div>
 
             <div class="group">
                 <div class="ver-tag">v2.15.4</div>
