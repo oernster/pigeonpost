@@ -62,7 +62,7 @@ flatpak install --user --noninteractive flathub \
 
 section "Generating Wails front-end bindings"
 # frontend/wailsjs is generated (gitignored), so a fresh checkout does not carry it. The
-# sandbox has no wails CLI, and the sandboxed `tsc` imports from ../wailsjs, so the bindings
+# sandbox has no wails CLI while the sandboxed `tsc` imports from ../wailsjs, so the bindings
 # must exist on the host before flatpak-builder copies the tree. `wails generate module`
 # compiles the Go app to introspect App methods, which triggers the `//go:embed all:frontend/dist`
 # in main.go; seed a placeholder dist so that embed resolves (flatpak rebuilds the real dist).
@@ -71,14 +71,16 @@ section "Generating Wails front-end bindings"
 # previous build survive across Go API changes, so the sandboxed tsc would fail against out-of-date
 # models (missing DTO types/fields) even though nothing in the checkout changed. Keeping bindings in
 # lockstep with the current Go source is what makes the build reproducible.
-WAILS_BIN="$(command -v wails || echo "${GOPATH:-$HOME/go}/bin/wails")"
-if [ ! -x "${WAILS_BIN}" ]; then
-    echo "error: wails CLI not found; install it with: go install github.com/wailsapp/wails/v2/cmd/wails@latest" >&2
-    exit 1
-fi
+#
+# The Wails CLI runs at the version go.mod pins for the Wails module, never whatever happens to be
+# installed: a CLI from another release generates bindings for that release. go run fetches and
+# caches that exact version, so nothing is installed globally.
+command -v go > /dev/null 2>&1 || { echo "error: go is required on the host to generate the bindings" >&2; exit 1; }
+WAILS_VERSION="$(go list -m -f '{{.Version}}' github.com/wailsapp/wails/v2)"
+[ -n "${WAILS_VERSION}" ] || { echo "error: go.mod names no github.com/wailsapp/wails/v2 version" >&2; exit 1; }
 mkdir -p frontend/dist
 touch frontend/dist/.gitkeep
-"${WAILS_BIN}" generate module
+go run "github.com/wailsapp/wails/v2/cmd/wails@${WAILS_VERSION}" generate module
 
 section "Writing packaging files"
 mkdir -p "${PACKAGING_DIR}"

@@ -8,7 +8,7 @@ How to set up, run, test, build and package PigeonPost from source.
 |---|---|---|
 | Go | the `go` directive in `go.mod` | Its `toolchain` line names the first release carrying the standard-library security fixes the code needs; an older Go downloads it on first build (Go's default `GOTOOLCHAIN=auto`). |
 | Node.js | the floor jsdom's `engines` field declares | jsdom is the front-end test runner's DOM, so its floor is the project's. Ships with npm. |
-| Wails CLI | the Wails module version in `go.mod` | `go install github.com/wailsapp/wails/v2/cmd/wails@<that version>` |
+| Wails CLI | the Wails module version in `go.mod` | `go install github.com/wailsapp/wails/v2/cmd/wails@<that version>`. Needed for `build.ps1` and `wails dev`; the macOS and Linux scripts run the pinned version themselves. |
 | WebView2 runtime | current | Pre-installed on Windows 11. Wails uses the system WebView. |
 | PowerShell | 7+ | For `build.ps1` and `test.ps1` on Windows. |
 
@@ -203,8 +203,9 @@ Outputs:
 ### macOS (Apple Silicon)
 
 Prerequisites: an arm64 Mac with the Xcode command line tools, Go and Homebrew; the script
-installs the latest Wails CLI, Node and `create-dmg` itself when they are missing, so install the
-CLI matching `go.mod` first if the latest has moved past it.
+installs Node and `create-dmg` itself when they are missing. It needs no Wails CLI installed: it
+reads the Wails module version from `go.mod` and runs that exact CLI through `go run`, so the
+build cannot pick up a CLI from another release.
 
 ```bash
 bash builddmg.sh
@@ -232,9 +233,10 @@ Output: `PigeonPost.dmg` in the repo root.
 ### Linux (Flatpak; verified target Ubuntu)
 
 Prerequisites: `flatpak` and `flatpak-builder` (the script installs them through apt, dnf, pacman or
-zypper if missing), plus Go and the Wails CLI on the host. The front-end bindings are generated on the
-host with `wails generate module` before the tree is copied into the sandbox, since the sandbox has no
-Wails CLI; the script stops with an install hint when it cannot find one. Node and WebKit come from the
+zypper if missing), plus Go on the host. The front-end bindings are generated on the host with
+`wails generate module` before the tree is copied into the sandbox, since the sandbox has no Wails
+CLI; the script runs the CLI at the Wails module version `go.mod` pins through `go run`, so none needs
+installing. Node and WebKit come from the
 flatpak SDKs, as do the Go toolchain and Node used for the build itself.
 
 ```bash

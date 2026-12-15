@@ -82,8 +82,8 @@ notarytool_submit() {
 }
 
 # require ensures a tool is on PATH, running the given install command if it is
-# not. The install command is a full shell command (not just a brew formula) so
-# go-installed tools like wails bootstrap the same way brew-installed ones do.
+# not. The install command is a full shell command rather than just a brew formula.
+# The Wails CLI is not one of these: it runs through go run at the version go.mod pins.
 require() {
     local tool="$1" install="$2"
     if ! command -v "$tool" > /dev/null 2>&1; then
@@ -140,11 +140,12 @@ section "Platform guard"
 [ "$(uname -s)" = "Darwin" ] || { echo "error: this script must run on macOS" >&2; exit 1; }
 [ "$(uname -m)" = "arm64" ] || { echo "error: this script targets Apple Silicon (arm64)" >&2; exit 1; }
 command -v go > /dev/null 2>&1 || { echo "error: go is required (install from https://go.dev/dl/)" >&2; exit 1; }
-# wails installs into the Go bin dir; put it on PATH so a fresh install resolves.
-GOBIN_DIR="$(go env GOPATH)/bin"
-case ":${PATH}:" in *":${GOBIN_DIR}:"*) ;; *) PATH="${GOBIN_DIR}:${PATH}" ;; esac
-export PATH
-require wails "go install github.com/wailsapp/wails/v2/cmd/wails@latest"
+# The Wails CLI runs at the version go.mod pins for the Wails module, never whatever happens to be
+# installed: a CLI ahead of or behind the module generates bindings and runtime glue for a
+# different release. go run fetches and caches that exact version, so nothing is installed globally.
+WAILS_VERSION="$(go list -m -f '{{.Version}}' github.com/wailsapp/wails/v2)"
+[ -n "${WAILS_VERSION}" ] || { echo "error: go.mod names no github.com/wailsapp/wails/v2 version" >&2; exit 1; }
+wails() { go run "github.com/wailsapp/wails/v2/cmd/wails@${WAILS_VERSION}" "$@"; }
 require npm "brew install node"
 require create-dmg "brew install create-dmg"
 
