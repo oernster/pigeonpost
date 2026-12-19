@@ -310,7 +310,11 @@ original To and Cc:
    to a `cid:` reference (the id a hash of the image bytes, so a repeated image becomes one part) and
    the builder emits `multipart/alternative(text/plain, multipart/related(text/html, image parts))`,
    the nesting that keeps the plain-text variant image-free. The symmetry closes the round trip:
-   incoming cid becomes data: for display, outgoing data: becomes cid on the wire.
+   incoming cid becomes data: for display, outgoing data: becomes cid on the wire. Whether a send
+   carries the HTML body at all is decided by `bodyHasContent` (`composeContent.ts`), the same rule
+   the discard guard reads: words count and so does an image. A picture has no text, so a body holding
+   only a pasted picture reads as empty to the editor's plain text; judged on that alone it went out
+   as empty plain text with the picture dropped before the builder ever saw it.
    Bcc recipients are added to the SMTP envelope (de-duplicated with To and Cc) but never
    written to the headers. Attachments turn the body into `multipart/mixed`: files chosen
    from disk, files pasted or dropped into the compose window (carried as bytes over the bridge
@@ -1841,7 +1845,7 @@ Locked product decisions:
 - Compose: light TipTap rich text, with no full HTML-editor parity. There is no plain-text composing
   mode and no toggle for one: every message carries a plain-text part regardless, because the MIME
   builder emits `multipart/alternative` (plain first, HTML second) whenever an HTML body is present.
-  A composer left empty of text sends no HTML alternative at all.
+  A composer holding neither text nor a picture sends no HTML alternative at all.
 - Inboxes: each account keeps its own separate inbox in storage; the unified mailbox is a read-side
   merge of the cached inboxes (a synthetic folder in the UI, aggregation in gated application code),
   never a storage-level combination. Move, copy and junk stay per-account actions, so the combined view

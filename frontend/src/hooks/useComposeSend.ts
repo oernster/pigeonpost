@@ -5,6 +5,7 @@ import {api, ComposeInput} from '../api'
 import {AUTO_COLLECT_KEY, collectableRecipients, shouldAutoCollect} from '../autoCollect'
 import {splitAddresses} from '../composeAddresses'
 import {bodyMentionsAttachment} from '../composeAttachment'
+import {bodyHasContent} from '../composeContent'
 import {translateTrailingEmoji} from '../composeEmoji'
 import type {ComposeInitial, MessageAttachment} from '../components/ComposeModal'
 import type {useComposeIntake} from './useComposeIntake'
@@ -60,8 +61,9 @@ export function useComposeSend(deps: ComposeSendDeps) {
             bcc: splitAddresses(bcc),
             subject,
             body: text,
-            // Only carry an HTML alternative when the body is non-empty, so an empty message stays plain.
-            htmlBody: text.trim() === '' ? '' : html,
+            // Only carry an HTML alternative when the body holds something, so an empty message stays
+            // plain. A pasted picture counts: it has no text, so asking the text alone dropped it.
+            htmlBody: bodyHasContent(text, html) ? html : '',
             attachmentPaths: attachments,
             attachmentData: intake.dataAttachments,
             attachmentMessageIds: messageAttachments.map((m) => m.id),

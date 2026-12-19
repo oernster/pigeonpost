@@ -101,6 +101,9 @@ function renderCompose(overrides: Partial<ComposeProps> = {}) {
 
 const discardDialog = () => screen.queryByRole('alertdialog', {name: 'Discard message?'})
 
+// A body holding a pasted picture and no words, the way the editor reports one.
+const IMAGE_ONLY_HTML = '<p><img src="data:image/png;base64,AAAA"></p>'
+
 beforeEach(() => {
     vi.useFakeTimers()
     editorState.html = '<p></p>'
@@ -226,11 +229,30 @@ describe('ComposeModal: discard guard over files and images', () => {
 
     it('asks before Cancel discards a body holding only a pasted image', () => {
         const {onClose} = renderCompose()
-        editorState.html = '<p><img src="data:image/png;base64,AAAA"></p>'
+        editorState.html = IMAGE_ONLY_HTML
         act(() => editorState.onUpdate())
         fireEvent.click(cancelButton())
         expect(discardDialog()).toBeInTheDocument()
         expect(onClose).not.toHaveBeenCalled()
+    })
+
+    // Sending weighed only the body text, so a message holding nothing but a pasted picture went out
+    // as empty plain text and the picture never reached the recipient.
+    const sendBody = async (html: string) => {
+        renderCompose({initial: {to: 'bob@example.com'}})
+        editorState.html = html
+        await act(async () => {
+            fireEvent.click(screen.getByRole('button', {name: 'Send'}))
+        })
+        return apiSpies.send.mock.calls[0][0].htmlBody
+    }
+
+    it('sends the HTML body of a message holding only a pasted image', async () => {
+        expect(await sendBody(IMAGE_ONLY_HTML)).toBe(IMAGE_ONLY_HTML)
+    })
+
+    it('still sends an empty body as plain text only', async () => {
+        expect(await sendBody('<p></p>')).toBe('')
     })
 })
 

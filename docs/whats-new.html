@@ -53,14 +53,26 @@
             fool. A large mailbox now syncs in seconds over a single login; a provider outage is named as
             one and mail sent during it waits in the Outbox. Before that, meeting invitations and
             cancellations were tied to the people entitled to send them, a refused move stopped losing
-            the message and a reopened draft kept its attachments. The newest release closes every known
-            security flaw the app could reach, keeps the contact detail a vCard carries beyond the
-            address book's own fields and reports a partly refused rule run in full; the one before
-            showed where a link really goes before you click it.</p>
+            the message and a reopened draft kept its attachments. The newest release delivers a pasted
+            picture sent with no words around it, which used to go out as an empty message; the one
+            before closed every known security flaw the app could reach, kept the contact detail a vCard
+            carries beyond the address book's own fields and reported a partly refused rule run in
+            full.</p>
     </section>
 
     <section class="section" id="whats-new">
         <div class="changelog">
+
+            <div class="group">
+                <div class="ver-tag">v2.16.1</div>
+                <h3>A picture sent on its own arrives</h3>
+                <ul>
+                    <li>A message holding nothing but a pasted picture went out as an empty message, with
+                        the picture dropped before it was sent. It now arrives as an inline picture like
+                        any other</li>
+                    <li>A picture sent alongside text, a signature or a quoted reply was never affected</li>
+                </ul>
+            </div>
 
             <div class="group">
                 <div class="ver-tag">v2.16.0</div>
