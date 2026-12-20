@@ -53,7 +53,6 @@ func (a *App) About() AboutDTO {
 			{Name: "TipTap", Licence: "MIT"},
 			{Name: "TanStack Virtual", Licence: "MIT"},
 			{Name: "Emojibase data", Licence: "MIT"},
-			{Name: "Nunito font, The Nunito Project Authors", Licence: "SIL Open Font License 1.1"},
 			{Name: "google/uuid", Licence: "BSD-3-Clause"},
 			{Name: "emersion go-imap", Licence: "MIT"},
 			{Name: "emersion go-smtp", Licence: "MIT"},
