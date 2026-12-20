@@ -1457,9 +1457,10 @@ the simpler half (no recurrence, timezones or RRULE) and it exercises the shared
 calendar then reuses.
 
 **Domain.** New pure value objects, immutable and validated on construction like the mail entities.
-Address book first: `Contact` (id, vCard UID for lossless round-trip, formatted name, given/family
-name, organisation, title, note, birthday and slices of `ContactEmail`, `ContactPhone` and postal
-addresses, each a labelled value, plus an opaque passthrough: the vCard property lines the model does not
+Address book first: `Contact` (id, vCard UID for lossless round-trip, formatted name, the five vCard N
+parts (given, middle, family, honorific prefix and suffix), organisation, title, note, birthday and
+slices of `ContactEmail`, `ContactPhone` and `ContactAddress` (all seven vCard ADR parts, PO box and
+extended address included), each a labelled value, plus an opaque passthrough: the vCard property lines the model does not
 hold, kept so an export writes them back) and `ContactGroup` (id, name, member contact ids, with `With*` copy methods for membership).
 Calendar: `Calendar` and `Event` (id, ICS UID, summary, start/end, all-day flag, location,
 description and an optional recurrence rule); time enters only as already-resolved values, so the

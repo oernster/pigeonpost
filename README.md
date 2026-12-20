@@ -286,9 +286,9 @@ crash.
   server-wins on conflict with the losing local edit kept as a copy.
 - **Contacts**: an address book with postal addresses and birthdays, plus vCard (.vcf) import/export
   (Thunderbird and Outlook cards, including Outlook's older vCard 2.1; detail the address book has no
-  field for, such as nicknames, web links and categories, is kept and written back on export; photos,
-  middle names, name prefixes and suffixes and PO boxes are not kept; a card with no name is skipped and
-  counted) and CSV import/export in the column
+  field for, such as nicknames, web links and categories, is kept and written back on export; every part
+  of a name and of an address is kept, from a middle name and a prefix to a PO box; photos are not kept;
+  a card with no name is skipped and counted) and CSV import/export in the column
   layout Outlook's bulk export uses. People you email are added to the
   address book automatically (a minimal contact per new recipient, ready to flesh out or delete),
   with a toggle on the Contacts page to turn the collection off. CSV import reads both exporters'
