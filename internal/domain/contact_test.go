@@ -44,7 +44,7 @@ func TestNewContactPhoneEmpty(t *testing.T) {
 }
 
 func TestNewContactAddress(t *testing.T) {
-	a, err := NewContactAddress("  home ", "  1 High St ", "  London ", "  Greater London ", "  E1 1AA ", "  UK ")
+	a, err := NewContactAddress(AddressInput{Label: "  home ", Street: "  1 High St ", Locality: "  London ", Region: "  Greater London ", PostalCode: "  E1 1AA ", Country: "  UK "})
 	if err != nil {
 		t.Fatalf("NewContactAddress: %v", err)
 	}
@@ -65,7 +65,7 @@ func TestNewContactAddress(t *testing.T) {
 
 func TestNewContactAddressPartialIsAllowed(t *testing.T) {
 	// A single non-empty component (here just the country) is enough; the label may be empty.
-	a, err := NewContactAddress("", "", "", "", "", "UK")
+	a, err := NewContactAddress(AddressInput{Country: "UK"})
 	if err != nil {
 		t.Fatalf("NewContactAddress: %v", err)
 	}
@@ -75,7 +75,7 @@ func TestNewContactAddressPartialIsAllowed(t *testing.T) {
 }
 
 func TestNewContactAddressAllEmpty(t *testing.T) {
-	if _, err := NewContactAddress("  home ", "  ", "", " ", "", "   "); !errors.Is(err, ErrEmptyAddress) {
+	if _, err := NewContactAddress(AddressInput{Label: "  home ", Street: "  ", Region: " ", Country: "   "}); !errors.Is(err, ErrEmptyAddress) {
 		t.Errorf("err = %v, want ErrEmptyAddress", err)
 	}
 }
@@ -91,12 +91,12 @@ func TestNewContactStoresAndTrimsBirthday(t *testing.T) {
 }
 
 func TestContactAddressesAreCopies(t *testing.T) {
-	addr, _ := NewContactAddress("home", "1 High St", "London", "", "E1 1AA", "UK")
+	addr, _ := NewContactAddress(AddressInput{Label: "home", Street: "1 High St", Locality: "London", PostalCode: "E1 1AA", Country: "UK"})
 	in := []ContactAddress{addr}
 	c, _ := NewContact(ContactInput{ID: "c1", FormattedName: "Jo", Addresses: in})
 
 	// Mutating the input slice after construction must not change the contact.
-	other, _ := NewContactAddress("work", "2 Low St", "Leeds", "", "LS1 1AA", "UK")
+	other, _ := NewContactAddress(AddressInput{Label: "work", Street: "2 Low St", Locality: "Leeds", PostalCode: "LS1 1AA", Country: "UK"})
 	in[0] = other
 	if c.Addresses()[0].Street() != "1 High St" {
 		t.Errorf("contact shares its backing array with the input slice")

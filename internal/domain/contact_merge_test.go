@@ -99,15 +99,15 @@ func TestMergedWithUnionsPhonesByNumber(t *testing.T) {
 }
 
 func TestMergedWithUnionsAddressesByComponents(t *testing.T) {
-	same, err := NewContactAddress("home", "1 High St", "Leadworth", "Gloucestershire", "GL1 2AB", "UK")
+	same, err := NewContactAddress(AddressInput{Label: "home", Street: "1 High St", Locality: "Leadworth", Region: "Gloucestershire", PostalCode: "GL1 2AB", Country: "UK"})
 	if err != nil {
 		t.Fatalf("address: %v", err)
 	}
-	relabelled, err := NewContactAddress("work", "1 High St", "Leadworth", "Gloucestershire", "GL1 2AB", "UK")
+	relabelled, err := NewContactAddress(AddressInput{Label: "work", Street: "1 High St", Locality: "Leadworth", Region: "Gloucestershire", PostalCode: "GL1 2AB", Country: "UK"})
 	if err != nil {
 		t.Fatalf("address: %v", err)
 	}
-	other, err := NewContactAddress("work", "1 Tardis Way", "London", "", "SW1A 1AA", "UK")
+	other, err := NewContactAddress(AddressInput{Label: "work", Street: "1 Tardis Way", Locality: "London", PostalCode: "SW1A 1AA", Country: "UK"})
 	if err != nil {
 		t.Fatalf("address: %v", err)
 	}

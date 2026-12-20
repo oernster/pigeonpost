@@ -51,6 +51,9 @@ func TestDecodeOutlookExport(t *testing.T) {
 	if c.Title() != "Companion" {
 		t.Errorf("title = %q, want the job title rather than the honorific", c.Title())
 	}
+	if c.MiddleName() != "Jessica" || c.NamePrefix() != "Mrs" || c.NameSuffix() != "" {
+		t.Errorf("middle/prefix/suffix = %q/%q/%q, want Jessica/Mrs/empty", c.MiddleName(), c.NamePrefix(), c.NameSuffix())
+	}
 	if c.Birthday() != "1980-01-15" {
 		t.Errorf("birthday = %q, want the normalised ISO date", c.Birthday())
 	}

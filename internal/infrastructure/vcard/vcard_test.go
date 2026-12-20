@@ -19,7 +19,7 @@ func TestRoundTrip(t *testing.T) {
 	e1, _ := domain.NewContactEmail("work", "jo@work.example.com")
 	e2, _ := domain.NewContactEmail("home", "jo@home.example.com")
 	ph, _ := domain.NewContactPhone("cell", "+441234567890")
-	adr, _ := domain.NewContactAddress("home", "1 High St", "London", "Greater London", "E1 1AA", "UK")
+	adr, _ := domain.NewContactAddress(domain.AddressInput{Label: "home", Street: "1 High St", Locality: "London", Region: "Greater London", PostalCode: "E1 1AA", Country: "UK"})
 	original, err := domain.NewContact(domain.ContactInput{
 		ID: "uid-123", UID: "uid-123", FormattedName: "Jo Bloggs", GivenName: "Jo", FamilyName: "Bloggs",
 		Organization: "Acme", Title: "Engineer", Note: "a note", Birthday: "1990-05-17",

@@ -33,8 +33,8 @@ var modelledFields = map[string]bool{
 }
 
 // droppedFields are the properties neither modelled nor kept. PHOTO, LOGO and SOUND are usually inline
-// base64 media, large enough that holding them is a decision of its own rather than a side effect of an
-// import. PRODID and REV describe the program that wrote the card and when, which stop being true the moment
+// base64 media, large enough to dwarf the rest of the address book. The app has nowhere to show them, so
+// they are deliberately not stored. PRODID and REV describe the program that wrote the card and when, which stop being true the moment
 // PigeonPost writes it instead.
 var droppedFields = map[string]bool{
 	govcard.FieldPhoto:     true,

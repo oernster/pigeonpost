@@ -9,7 +9,10 @@ export interface ContactForm {
     uid: string
     formattedName: string
     givenName: string
+    middleName: string
     familyName: string
+    namePrefix: string
+    nameSuffix: string
     organization: string
     title: string
     note: string
@@ -20,15 +23,33 @@ export interface ContactForm {
 }
 
 export const emptyForm: ContactForm = {
-    id: '', uid: '', formattedName: '', givenName: '', familyName: '',
-    organization: '', title: '', note: '', birthday: '', emails: [], phones: [], addresses: [],
+    id: '', uid: '', formattedName: '', givenName: '', middleName: '', familyName: '', namePrefix: '',
+    nameSuffix: '', organization: '', title: '', note: '', birthday: '', emails: [], phones: [], addresses: [],
+}
+
+// ADDRESS_PARTS are an address row's text inputs in the order the grid lays them out: the label, then the
+// vCard ADR components in their own order (PO box, extended address, street, locality, region, postal
+// code, country).
+const ADDRESS_PARTS: {key: keyof ContactAddressInput, placeholder: string}[] = [
+    {key: 'label', placeholder: 'label (e.g. home)'},
+    {key: 'poBox', placeholder: 'PO box'},
+    {key: 'extendedAddress', placeholder: 'apartment or suite'},
+    {key: 'street', placeholder: 'street'},
+    {key: 'locality', placeholder: 'city'},
+    {key: 'region', placeholder: 'region'},
+    {key: 'postalCode', placeholder: 'postal code'},
+    {key: 'country', placeholder: 'country'},
+]
+
+const emptyAddress: ContactAddressInput = {
+    label: '', poBox: '', extendedAddress: '', street: '', locality: '', region: '', postalCode: '', country: '',
 }
 
 // displayNameOf derives the vCard formatted name (FN), which is required for export and used as the list
-// title, from the parts the user fills. There is no separate full-name field: given and family name make
-// it, falling back to the organisation, then the first email address.
+// title, from the parts the user fills. There is no separate full-name field: given, middle and family
+// name make it, falling back to the organisation, then the first email address.
 export function displayNameOf(f: ContactForm): string {
-    const person = [f.givenName, f.familyName].map((s) => s.trim()).filter(Boolean).join(' ')
+    const person = [f.givenName, f.middleName, f.familyName].map((s) => s.trim()).filter(Boolean).join(' ')
     if (person) return person
     if (f.organization.trim() !== '') return f.organization.trim()
     const firstEmail = f.emails.find((e) => e.address.trim() !== '')
@@ -41,7 +62,10 @@ export function formFor(c: Contact): ContactForm {
         uid: c.uid,
         formattedName: c.formattedName,
         givenName: c.givenName,
+        middleName: c.middleName,
         familyName: c.familyName,
+        namePrefix: c.namePrefix,
+        nameSuffix: c.nameSuffix,
         organization: c.organization,
         title: c.title,
         note: c.note,
@@ -49,16 +73,17 @@ export function formFor(c: Contact): ContactForm {
         emails: (c.emails ?? []).map((e) => ({label: e.label, address: e.address})),
         phones: (c.phones ?? []).map((p) => ({label: p.label, number: p.number})),
         addresses: (c.addresses ?? []).map((a) => ({
-            label: a.label, street: a.street, locality: a.locality,
-            region: a.region, postalCode: a.postalCode, country: a.country,
+            label: a.label, poBox: a.poBox, extendedAddress: a.extendedAddress, street: a.street,
+            locality: a.locality, region: a.region, postalCode: a.postalCode, country: a.country,
         })),
     }
 }
 
 // addressIsEmpty is true when every component of an address row is blank after trimming, so such a row
-// is dropped on save rather than sent to the backend (which would reject it).
+// is dropped on save rather than sent to the backend (which would reject it). The label alone is not a
+// component.
 function addressIsEmpty(a: ContactAddressInput): boolean {
-    return [a.street, a.locality, a.region, a.postalCode, a.country].every((s) => s.trim() === '')
+    return ADDRESS_PARTS.filter((p) => p.key !== 'label').every((p) => a[p.key].trim() === '')
 }
 
 // contactInputOf is the save request for a form: the derived display name, with blank email, phone and
@@ -105,12 +130,20 @@ export function ContactFormModal({form, setForm, busy, error, onSave, onDelete, 
                     <div className="rule-form-row">
                         <input className="tag-name-input" placeholder="First name" value={form.givenName} autoFocus
                                onChange={(e) => set('givenName', e.target.value)}/>
+                        <input className="tag-name-input" placeholder="Middle name" value={form.middleName}
+                               onChange={(e) => set('middleName', e.target.value)}/>
                         <input className="tag-name-input" placeholder="Last name" value={form.familyName}
                                onChange={(e) => set('familyName', e.target.value)}/>
                     </div>
                 </div>
                 <div className="modal-body">
                     <div className="rule-form">
+                        <div className="rule-form-row">
+                            <input className="tag-name-input" placeholder="Prefix (e.g. Dr)" value={form.namePrefix}
+                                   onChange={(e) => set('namePrefix', e.target.value)}/>
+                            <input className="tag-name-input" placeholder="Suffix (e.g. Jr)" value={form.nameSuffix}
+                                   onChange={(e) => set('nameSuffix', e.target.value)}/>
+                        </div>
                         <div className="rule-form-row">
                             <input className="tag-name-input" placeholder="Organisation" value={form.organization}
                                    onChange={(e) => set('organization', e.target.value)}/>
@@ -145,18 +178,10 @@ export function ContactFormModal({form, setForm, busy, error, onSave, onDelete, 
                         {form.addresses.map((ad, i) => (
                             <div className="contact-address" key={`address-${i}`}>
                                 <div className="contact-address-grid">
-                                    <input className="tag-name-input" placeholder="label (e.g. home)" value={ad.label}
-                                           onChange={(e) => set('addresses', form.addresses.map((x, j) => j === i ? {...x, label: e.target.value} : x))}/>
-                                    <input className="tag-name-input" placeholder="street" value={ad.street}
-                                           onChange={(e) => set('addresses', form.addresses.map((x, j) => j === i ? {...x, street: e.target.value} : x))}/>
-                                    <input className="tag-name-input" placeholder="city" value={ad.locality}
-                                           onChange={(e) => set('addresses', form.addresses.map((x, j) => j === i ? {...x, locality: e.target.value} : x))}/>
-                                    <input className="tag-name-input" placeholder="region" value={ad.region}
-                                           onChange={(e) => set('addresses', form.addresses.map((x, j) => j === i ? {...x, region: e.target.value} : x))}/>
-                                    <input className="tag-name-input" placeholder="postal code" value={ad.postalCode}
-                                           onChange={(e) => set('addresses', form.addresses.map((x, j) => j === i ? {...x, postalCode: e.target.value} : x))}/>
-                                    <input className="tag-name-input" placeholder="country" value={ad.country}
-                                           onChange={(e) => set('addresses', form.addresses.map((x, j) => j === i ? {...x, country: e.target.value} : x))}/>
+                                    {ADDRESS_PARTS.map(({key, placeholder}) => (
+                                        <input key={key} className="tag-name-input" placeholder={placeholder} value={ad[key]}
+                                               onChange={(e) => set('addresses', form.addresses.map((x, j) => j === i ? {...x, [key]: e.target.value} : x))}/>
+                                    ))}
                                 </div>
                                 <button className="account-action delete" aria-label="Remove address" title="Remove address"
                                         onClick={() => set('addresses', form.addresses.filter((_, j) => j !== i))}>&times;</button>
@@ -169,7 +194,7 @@ export function ContactFormModal({form, setForm, busy, error, onSave, onDelete, 
                             <button className="btn" onClick={() => set('phones', [...form.phones, {label: '', number: ''}])}>
                                 Add phone
                             </button>
-                            <button className="btn" onClick={() => set('addresses', [...form.addresses, {label: '', street: '', locality: '', region: '', postalCode: '', country: ''}])}>
+                            <button className="btn" onClick={() => set('addresses', [...form.addresses, emptyAddress])}>
                                 Add address
                             </button>
                         </div>

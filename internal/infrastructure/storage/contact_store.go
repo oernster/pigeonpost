@@ -11,18 +11,18 @@ import (
 
 // contactRow holds a contact's base columns before its emails, phones and addresses are attached.
 type contactRow struct {
-	id, uid, formattedName, given, family, org, title, note, birthday, passthrough string
+	id, uid, formattedName, given, middle, family, prefix, suffix, org, title, note, birthday, passthrough string
 }
 
 // contactSelect is the base-column read both contact queries share; scanContactRow reads one of its rows.
-const contactSelect = `SELECT id, uid, formatted_name, given_name, family_name, organization, title, note,
-		birthday, vcard_passthrough FROM contact `
+const contactSelect = `SELECT id, uid, formatted_name, given_name, middle_name, family_name, name_prefix,
+		name_suffix, organization, title, note, birthday, vcard_passthrough FROM contact `
 
 // scanContactRow reads the columns contactSelect names, in its order.
 func scanContactRow(row scanner) (contactRow, error) {
 	var b contactRow
-	err := row.Scan(&b.id, &b.uid, &b.formattedName, &b.given, &b.family, &b.org, &b.title, &b.note,
-		&b.birthday, &b.passthrough)
+	err := row.Scan(&b.id, &b.uid, &b.formattedName, &b.given, &b.middle, &b.family, &b.prefix, &b.suffix,
+		&b.org, &b.title, &b.note, &b.birthday, &b.passthrough)
 	return b, err
 }
 
@@ -98,8 +98,8 @@ func (s *Store) assembleContact(ctx context.Context, b contactRow) (domain.Conta
 		return domain.Contact{}, err
 	}
 	c, err := domain.NewContact(domain.ContactInput{
-		ID: b.id, UID: b.uid, FormattedName: b.formattedName, GivenName: b.given,
-		FamilyName: b.family, Organization: b.org, Title: b.title, Note: b.note, Birthday: b.birthday,
+		ID: b.id, UID: b.uid, FormattedName: b.formattedName, GivenName: b.given, MiddleName: b.middle,
+		FamilyName: b.family, NamePrefix: b.prefix, NameSuffix: b.suffix, Organization: b.org, Title: b.title, Note: b.note, Birthday: b.birthday,
 		Emails: emails, Phones: phones, Addresses: addresses, Passthrough: b.passthrough,
 	})
 	if err != nil {
@@ -145,13 +145,14 @@ func (s *Store) contactPhones(ctx context.Context, contactID string) ([]domain.C
 // contactAddresses returns a contact's labelled postal addresses in stored order.
 func (s *Store) contactAddresses(ctx context.Context, contactID string) ([]domain.ContactAddress, error) {
 	return queryRows(ctx, s.db, "contact addresses",
-		"SELECT label, street, locality, region, postal_code, country FROM contact_address WHERE contact_id = ? ORDER BY position;",
+		"SELECT label, po_box, extended_address, street, locality, region, postal_code, country FROM contact_address WHERE contact_id = ? ORDER BY position;",
 		func(row scanner) (domain.ContactAddress, error) {
-			var label, street, locality, region, postalCode, country string
-			if err := row.Scan(&label, &street, &locality, &region, &postalCode, &country); err != nil {
+			var in domain.AddressInput
+			if err := row.Scan(&in.Label, &in.POBox, &in.ExtendedAddress, &in.Street, &in.Locality, &in.Region,
+				&in.PostalCode, &in.Country); err != nil {
 				return domain.ContactAddress{}, fmt.Errorf("scan contact address: %w", err)
 			}
-			address, err := domain.NewContactAddress(label, street, locality, region, postalCode, country)
+			address, err := domain.NewContactAddress(in)
 			if err != nil {
 				return domain.ContactAddress{}, fmt.Errorf("rebuild contact address: %w", err)
 			}
@@ -164,15 +165,17 @@ func (s *Store) contactAddresses(ctx context.Context, contactID string) ([]domai
 func (s *Store) SaveContact(ctx context.Context, c domain.Contact) error {
 	return s.inTx(ctx, func(tx *sql.Tx) error {
 		if _, err := tx.ExecContext(ctx,
-			`INSERT INTO contact (id, uid, formatted_name, given_name, family_name, organization, title, note, birthday,
-			     vcard_passthrough)
-			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+			`INSERT INTO contact (id, uid, formatted_name, given_name, middle_name, family_name, name_prefix,
+			     name_suffix, organization, title, note, birthday, vcard_passthrough)
+			 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 			 ON CONFLICT(id) DO UPDATE SET uid = excluded.uid, formatted_name = excluded.formatted_name,
-			     given_name = excluded.given_name, family_name = excluded.family_name,
-			     organization = excluded.organization, title = excluded.title, note = excluded.note,
-			     birthday = excluded.birthday, vcard_passthrough = excluded.vcard_passthrough;`,
-			c.ID(), c.UID(), c.FormattedName(), c.GivenName(), c.FamilyName(),
-			c.Organization(), c.Title(), c.Note(), c.Birthday(), c.Passthrough()); err != nil {
+			     given_name = excluded.given_name, middle_name = excluded.middle_name,
+			     family_name = excluded.family_name, name_prefix = excluded.name_prefix,
+			     name_suffix = excluded.name_suffix, organization = excluded.organization,
+			     title = excluded.title, note = excluded.note, birthday = excluded.birthday,
+			     vcard_passthrough = excluded.vcard_passthrough;`,
+			c.ID(), c.UID(), c.FormattedName(), c.GivenName(), c.MiddleName(), c.FamilyName(), c.NamePrefix(),
+			c.NameSuffix(), c.Organization(), c.Title(), c.Note(), c.Birthday(), c.Passthrough()); err != nil {
 			return fmt.Errorf("save contact %q: %w", c.ID(), err)
 		}
 		if _, err := tx.ExecContext(ctx, "DELETE FROM contact_email WHERE contact_id = ?;", c.ID()); err != nil {
@@ -200,8 +203,9 @@ func (s *Store) SaveContact(ctx context.Context, c domain.Contact) error {
 		}
 		for i, a := range c.Addresses() {
 			if _, err := tx.ExecContext(ctx,
-				"INSERT INTO contact_address (contact_id, position, label, street, locality, region, postal_code, country) VALUES (?, ?, ?, ?, ?, ?, ?, ?);",
-				c.ID(), i, a.Label(), a.Street(), a.Locality(), a.Region(), a.PostalCode(), a.Country()); err != nil {
+				"INSERT INTO contact_address (contact_id, position, label, po_box, extended_address, street, locality, region, postal_code, country) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);",
+				c.ID(), i, a.Label(), a.POBox(), a.ExtendedAddress(), a.Street(), a.Locality(), a.Region(),
+				a.PostalCode(), a.Country()); err != nil {
 				return fmt.Errorf("insert contact address: %w", err)
 			}
 		}

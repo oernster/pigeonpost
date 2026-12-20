@@ -160,11 +160,11 @@ func TestEncodePhoneOverflowUsesFreeColumn(t *testing.T) {
 }
 
 func TestEncodeDecodeAddressesRoundTrip(t *testing.T) {
-	home, err := domain.NewContactAddress("home", "12 Leadworth Lane", "Leadworth", "Gloucestershire", "GL1 2AB", "UK")
+	home, err := domain.NewContactAddress(domain.AddressInput{Label: "home", Street: "12 Leadworth Lane", Locality: "Leadworth", Region: "Gloucestershire", PostalCode: "GL1 2AB", Country: "UK"})
 	if err != nil {
 		t.Fatalf("home address: %v", err)
 	}
-	work, err := domain.NewContactAddress("work", "1 Tardis Way", "London", "Greater London", "SW1A 1AA", "UK")
+	work, err := domain.NewContactAddress(domain.AddressInput{Label: "work", Street: "1 Tardis Way", Locality: "London", Region: "Greater London", PostalCode: "SW1A 1AA", Country: "UK"})
 	if err != nil {
 		t.Fatalf("work address: %v", err)
 	}
@@ -206,7 +206,7 @@ func TestEncodeUnlabelledEntriesUseTheFirstFreeSlot(t *testing.T) {
 	if err != nil {
 		t.Fatalf("phone: %v", err)
 	}
-	address, err := domain.NewContactAddress("", "1 Nowhere Road", "", "", "", "")
+	address, err := domain.NewContactAddress(domain.AddressInput{Street: "1 Nowhere Road"})
 	if err != nil {
 		t.Fatalf("address: %v", err)
 	}

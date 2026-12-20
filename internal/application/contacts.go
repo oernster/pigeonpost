@@ -21,15 +21,8 @@ type ContactPhoneInput struct {
 }
 
 // ContactAddressInput is a raw labelled postal address from the UI, validated into a domain value on
-// save.
-type ContactAddressInput struct {
-	Label      string
-	Street     string
-	Locality   string
-	Region     string
-	PostalCode string
-	Country    string
-}
+// save. It is the domain's own address input, so the parts an address holds are listed in one place.
+type ContactAddressInput = domain.AddressInput
 
 // ContactInput carries the fields to create or update a contact. An empty ID means a new contact; an
 // empty UID means the store assigns one.
@@ -38,7 +31,10 @@ type ContactInput struct {
 	UID           string
 	FormattedName string
 	GivenName     string
+	MiddleName    string
 	FamilyName    string
+	NamePrefix    string
+	NameSuffix    string
 	Organization  string
 	Title         string
 	Note          string
@@ -116,7 +112,10 @@ func (s *ContactService) SaveContact(ctx context.Context, in ContactInput) error
 		UID:           in.UID,
 		FormattedName: in.FormattedName,
 		GivenName:     in.GivenName,
+		MiddleName:    in.MiddleName,
 		FamilyName:    in.FamilyName,
+		NamePrefix:    in.NamePrefix,
+		NameSuffix:    in.NameSuffix,
 		Organization:  in.Organization,
 		Title:         in.Title,
 		Note:          in.Note,
@@ -231,7 +230,7 @@ func buildContactAddresses(in []ContactAddressInput) ([]domain.ContactAddress, e
 	}
 	out := make([]domain.ContactAddress, 0, len(in))
 	for _, a := range in {
-		address, err := domain.NewContactAddress(a.Label, a.Street, a.Locality, a.Region, a.PostalCode, a.Country)
+		address, err := domain.NewContactAddress(a)
 		if err != nil {
 			return nil, err
 		}

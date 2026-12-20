@@ -75,21 +75,23 @@ func cardToContact(card govcard.Card, passthrough string) (domain.Contact, error
 		id = generatedID()
 		uid = id
 	}
-	given, family := "", ""
-	if name := card.Name(); name != nil {
-		given = strings.TrimSpace(name.GivenName)
-		family = strings.TrimSpace(name.FamilyName)
+	name := card.Name()
+	if name == nil {
+		name = &govcard.Name{}
 	}
 	fn := strings.TrimSpace(card.PreferredValue(govcard.FieldFormattedName))
 	if fn == "" {
-		fn = strings.TrimSpace(given + " " + family)
+		fn = domain.PersonName(name.GivenName, name.AdditionalName, name.FamilyName)
 	}
 	return domain.NewContact(domain.ContactInput{
 		ID:            id,
 		UID:           uid,
 		FormattedName: fn,
-		GivenName:     given,
-		FamilyName:    family,
+		GivenName:     name.GivenName,
+		MiddleName:    name.AdditionalName,
+		FamilyName:    name.FamilyName,
+		NamePrefix:    name.HonorificPrefix,
+		NameSuffix:    name.HonorificSuffix,
 		Organization:  card.Value(govcard.FieldOrganization),
 		Title:         card.Value(govcard.FieldTitle),
 		Note:          card.Value(govcard.FieldNote),
@@ -133,8 +135,11 @@ func cardPhones(card govcard.Card) []domain.ContactPhone {
 func cardAddresses(card govcard.Card) []domain.ContactAddress {
 	var addresses []domain.ContactAddress
 	for _, a := range card.Addresses() {
-		address, err := domain.NewContactAddress(firstType(a.Params), a.StreetAddress, a.Locality,
-			a.Region, a.PostalCode, a.Country)
+		address, err := domain.NewContactAddress(domain.AddressInput{
+			Label: firstType(a.Params), POBox: a.PostOfficeBox, ExtendedAddress: a.ExtendedAddress,
+			Street: a.StreetAddress, Locality: a.Locality, Region: a.Region, PostalCode: a.PostalCode,
+			Country: a.Country,
+		})
 		if err != nil {
 			continue
 		}
@@ -182,8 +187,10 @@ func contactToCard(c domain.Contact) govcard.Card {
 	}
 	card.SetValue(govcard.FieldUID, uid)
 	card.SetValue(govcard.FieldFormattedName, c.FormattedName())
-	// N is FamilyName;GivenName;AdditionalName;HonorificPrefix;HonorificSuffix.
-	card.Add(govcard.FieldName, &govcard.Field{Value: c.FamilyName() + ";" + c.GivenName() + ";;;"})
+	card.AddName(&govcard.Name{
+		FamilyName: c.FamilyName(), GivenName: c.GivenName(), AdditionalName: c.MiddleName(),
+		HonorificPrefix: c.NamePrefix(), HonorificSuffix: c.NameSuffix(),
+	})
 	setIfPresent(card, govcard.FieldOrganization, c.Organization())
 	setIfPresent(card, govcard.FieldTitle, c.Title())
 	setIfPresent(card, govcard.FieldNote, c.Note())
@@ -195,10 +202,11 @@ func contactToCard(c domain.Contact) govcard.Card {
 		card.Add(govcard.FieldTelephone, &govcard.Field{Value: p.Number(), Params: typeParam(p.Label())})
 	}
 	for _, a := range c.Addresses() {
-		// ADR is PostOfficeBox;ExtendedAddress;StreetAddress;Locality;Region;PostalCode;Country; the two
-		// leading semicolons leave the PO-box and extended-address components empty.
-		value := ";;" + a.Street() + ";" + a.Locality() + ";" + a.Region() + ";" + a.PostalCode() + ";" + a.Country()
-		card.Add(govcard.FieldAddress, &govcard.Field{Value: value, Params: typeParam(a.Label())})
+		card.AddAddress(&govcard.Address{
+			Field:         &govcard.Field{Params: typeParam(a.Label())},
+			PostOfficeBox: a.POBox(), ExtendedAddress: a.ExtendedAddress(), StreetAddress: a.Street(),
+			Locality: a.Locality(), Region: a.Region(), PostalCode: a.PostalCode(), Country: a.Country(),
+		})
 	}
 	govcard.ToV4(card)
 	return card

@@ -31,8 +31,9 @@ vi.mock('../api', async () => {
 
 function contact(id: string, name: string, address: string): Contact {
     return {
-        id, uid: '', formattedName: name, givenName: name.split(' ')[0] ?? '',
-        familyName: name.split(' ')[1] ?? '', organization: '', title: '', note: '', birthday: '',
+        id, uid: '', formattedName: name, givenName: name.split(' ')[0] ?? '', middleName: '',
+        familyName: name.split(' ')[1] ?? '', namePrefix: '', nameSuffix: '',
+        organization: '', title: '', note: '', birthday: '',
         emails: [{label: '', address}], phones: [], addresses: [],
     } as unknown as Contact
 }
@@ -102,6 +103,24 @@ describe('ContactsModal: layout and delete placement', () => {
         expect(screen.getAllByRole('button', {name: 'Remove address'})).toHaveLength(1)
         // The first address went; the surviving row is the empty second one.
         expect(screen.getByPlaceholderText('street')).toHaveValue('')
+    })
+
+    it('saves the middle name, prefix, suffix, PO box and apartment it is given', async () => {
+        renderContacts()
+        fireEvent.click(screen.getByRole('button', {name: 'Edit Jane Doe'}))
+        fireEvent.change(screen.getByPlaceholderText('Middle name'), {target: {value: 'Marie'}})
+        fireEvent.change(screen.getByPlaceholderText('Prefix (e.g. Dr)'), {target: {value: 'Dr'}})
+        fireEvent.change(screen.getByPlaceholderText('Suffix (e.g. Jr)'), {target: {value: 'PhD'}})
+        fireEvent.click(screen.getByRole('button', {name: 'Add address'}))
+        fireEvent.change(screen.getByPlaceholderText('PO box'), {target: {value: 'PO Box 12'}})
+        fireEvent.change(screen.getByPlaceholderText('apartment or suite'), {target: {value: 'Flat 3'}})
+        fireEvent.click(screen.getByRole('button', {name: 'Save changes'}))
+        await waitFor(() => expect(apiSpies.saveContact).toHaveBeenCalled())
+        const saved = apiSpies.saveContact.mock.calls[0][0]
+        expect(saved).toMatchObject({
+            formattedName: 'Jane Marie Doe', middleName: 'Marie', namePrefix: 'Dr', nameSuffix: 'PhD',
+            addresses: [{poBox: 'PO Box 12', extendedAddress: 'Flat 3', street: ''}],
+        })
     })
 })
 

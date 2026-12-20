@@ -271,6 +271,29 @@ func TestContactServiceSaveContactPersistsBirthdayAndAddresses(t *testing.T) {
 	}
 }
 
+// Every name part and both leading address parts the form sends reach the stored contact.
+func TestContactServiceSaveContactPersistsNameAndAddressParts(t *testing.T) {
+	store := &fakeContactStore{}
+	svc := NewContactService(store, fixedID("generated"))
+
+	err := svc.SaveContact(context.Background(), ContactInput{
+		FormattedName: "Ann Marie Smith", GivenName: "Ann", MiddleName: "Marie", FamilyName: "Smith",
+		NamePrefix: "Dr", NameSuffix: "PhD",
+		Addresses: []ContactAddressInput{{POBox: "PO Box 12", ExtendedAddress: "Flat 3", Street: "1 High St"}},
+	})
+	if err != nil {
+		t.Fatalf("SaveContact: %v", err)
+	}
+	saved := store.savedC[0]
+	if saved.MiddleName() != "Marie" || saved.NamePrefix() != "Dr" || saved.NameSuffix() != "PhD" {
+		t.Errorf("name parts = %q %q %q, want Marie Dr PhD", saved.MiddleName(), saved.NamePrefix(), saved.NameSuffix())
+	}
+	addr := saved.Addresses()[0]
+	if addr.POBox() != "PO Box 12" || addr.ExtendedAddress() != "Flat 3" {
+		t.Errorf("address parts = %q %q, want PO Box 12 and Flat 3", addr.POBox(), addr.ExtendedAddress())
+	}
+}
+
 func TestContactServiceSaveContactAddressError(t *testing.T) {
 	svc := NewContactService(&fakeContactStore{}, fixedID("x"))
 	err := svc.SaveContact(context.Background(), ContactInput{

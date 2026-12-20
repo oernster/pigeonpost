@@ -28,12 +28,14 @@ type ContactPhoneDTO struct {
 
 // ContactAddressDTO is a labelled postal address on a contact.
 type ContactAddressDTO struct {
-	Label      string `json:"label"`
-	Street     string `json:"street"`
-	Locality   string `json:"locality"`
-	Region     string `json:"region"`
-	PostalCode string `json:"postalCode"`
-	Country    string `json:"country"`
+	Label           string `json:"label"`
+	POBox           string `json:"poBox"`
+	ExtendedAddress string `json:"extendedAddress"`
+	Street          string `json:"street"`
+	Locality        string `json:"locality"`
+	Region          string `json:"region"`
+	PostalCode      string `json:"postalCode"`
+	Country         string `json:"country"`
 }
 
 // ContactDTO is the JSON-serialisable view of an address-book contact.
@@ -42,7 +44,10 @@ type ContactDTO struct {
 	UID           string              `json:"uid"`
 	FormattedName string              `json:"formattedName"`
 	GivenName     string              `json:"givenName"`
+	MiddleName    string              `json:"middleName"`
 	FamilyName    string              `json:"familyName"`
+	NamePrefix    string              `json:"namePrefix"`
+	NameSuffix    string              `json:"nameSuffix"`
 	Organization  string              `json:"organization"`
 	Title         string              `json:"title"`
 	Note          string              `json:"note"`
@@ -59,7 +64,10 @@ type ContactRequest struct {
 	UID           string              `json:"uid"`
 	FormattedName string              `json:"formattedName"`
 	GivenName     string              `json:"givenName"`
+	MiddleName    string              `json:"middleName"`
 	FamilyName    string              `json:"familyName"`
+	NamePrefix    string              `json:"namePrefix"`
+	NameSuffix    string              `json:"nameSuffix"`
 	Organization  string              `json:"organization"`
 	Title         string              `json:"title"`
 	Note          string              `json:"note"`
@@ -113,7 +121,10 @@ func (a *App) SaveContact(req ContactRequest) error {
 		UID:           req.UID,
 		FormattedName: req.FormattedName,
 		GivenName:     req.GivenName,
+		MiddleName:    req.MiddleName,
 		FamilyName:    req.FamilyName,
+		NamePrefix:    req.NamePrefix,
+		NameSuffix:    req.NameSuffix,
 		Organization:  req.Organization,
 		Title:         req.Title,
 		Note:          req.Note,
@@ -288,7 +299,10 @@ func toContactDTO(c domain.Contact) ContactDTO {
 		UID:           c.UID(),
 		FormattedName: c.FormattedName(),
 		GivenName:     c.GivenName(),
+		MiddleName:    c.MiddleName(),
 		FamilyName:    c.FamilyName(),
+		NamePrefix:    c.NamePrefix(),
+		NameSuffix:    c.NameSuffix(),
 		Organization:  c.Organization(),
 		Title:         c.Title(),
 		Note:          c.Note(),
@@ -304,12 +318,14 @@ func toContactAddressDTOs(in []domain.ContactAddress) []ContactAddressDTO {
 	out := make([]ContactAddressDTO, 0, len(in))
 	for _, a := range in {
 		out = append(out, ContactAddressDTO{
-			Label:      a.Label(),
-			Street:     a.Street(),
-			Locality:   a.Locality(),
-			Region:     a.Region(),
-			PostalCode: a.PostalCode(),
-			Country:    a.Country(),
+			Label:           a.Label(),
+			POBox:           a.POBox(),
+			ExtendedAddress: a.ExtendedAddress(),
+			Street:          a.Street(),
+			Locality:        a.Locality(),
+			Region:          a.Region(),
+			PostalCode:      a.PostalCode(),
+			Country:         a.Country(),
 		})
 	}
 	return out
@@ -338,12 +354,14 @@ func toAddressInputs(in []ContactAddressDTO) []application.ContactAddressInput {
 	out := make([]application.ContactAddressInput, 0, len(in))
 	for _, a := range in {
 		out = append(out, application.ContactAddressInput{
-			Label:      a.Label,
-			Street:     a.Street,
-			Locality:   a.Locality,
-			Region:     a.Region,
-			PostalCode: a.PostalCode,
-			Country:    a.Country,
+			Label:           a.Label,
+			POBox:           a.POBox,
+			ExtendedAddress: a.ExtendedAddress,
+			Street:          a.Street,
+			Locality:        a.Locality,
+			Region:          a.Region,
+			PostalCode:      a.PostalCode,
+			Country:         a.Country,
 		})
 	}
 	return out

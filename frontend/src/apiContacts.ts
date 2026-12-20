@@ -35,6 +35,8 @@ export interface ContactPhoneInput {
 
 export interface ContactAddressInput {
     label: string
+    poBox: string
+    extendedAddress: string
     street: string
     locality: string
     region: string
@@ -47,7 +49,10 @@ export interface ContactInput {
     uid: string
     formattedName: string
     givenName: string
+    middleName: string
     familyName: string
+    namePrefix: string
+    nameSuffix: string
     organization: string
     title: string
     note: string

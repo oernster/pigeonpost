@@ -34,7 +34,7 @@ const generatedIDBytes = 16
 // ones, which Outlook maps directly and Thunderbird's import wizard can map by hand. This
 // codec's own aliases read them back too, so an export round-trips through any of the three.
 var exportHeader = []string{
-	"First Name", "Last Name", "Display Name", "Company", "Job Title", "Birthday",
+	"Title", "First Name", "Middle Name", "Last Name", "Suffix", "Display Name", "Company", "Job Title", "Birthday",
 	"E-mail Address", "E-mail 2 Address", "E-mail 3 Address",
 	"Mobile Phone", "Home Phone", "Business Phone",
 	"Home Street", "Home City", "Home State", "Home Postal Code", "Home Country",
@@ -124,7 +124,8 @@ func contactRow(c domain.Contact) []string {
 	mobile, home, work := slotPhones(c.Phones())
 	homeAddr, workAddr := slotAddresses(c.Addresses())
 	return []string{
-		c.GivenName(), c.FamilyName(), c.FormattedName(), c.Organization(), c.Title(), c.Birthday(),
+		c.NamePrefix(), c.GivenName(), c.MiddleName(), c.FamilyName(), c.NameSuffix(), c.FormattedName(),
+		c.Organization(), c.Title(), c.Birthday(),
 		emailAt(emails, 0), emailAt(emails, 1), emailAt(emails, 2),
 		mobile, home, work,
 		homeAddr.Street(), homeAddr.Locality(), homeAddr.Region(), homeAddr.PostalCode(), homeAddr.Country(),

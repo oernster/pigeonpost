@@ -49,8 +49,8 @@ func TestContactRoundTrip(t *testing.T) {
 		ID: "c1", UID: "uid-c1", FormattedName: "Jo Bloggs", GivenName: "Given", FamilyName: "Family",
 		Birthday: "1990-05-17",
 	}, 1, 1)
-	addr1, _ := domain.NewContactAddress("home", "1 High St", "London", "Greater London", "E1 1AA", "UK")
-	addr2, _ := domain.NewContactAddress("work", "2 Low St", "Leeds", "", "LS1 1AA", "UK")
+	addr1, _ := domain.NewContactAddress(domain.AddressInput{Label: "home", Street: "1 High St", Locality: "London", Region: "Greater London", PostalCode: "E1 1AA", Country: "UK"})
+	addr2, _ := domain.NewContactAddress(domain.AddressInput{Label: "work", Street: "2 Low St", Locality: "Leeds", PostalCode: "LS1 1AA", Country: "UK"})
 	in.Addresses = []domain.ContactAddress{addr1, addr2}
 	c, err := domain.NewContact(in)
 	if err != nil {

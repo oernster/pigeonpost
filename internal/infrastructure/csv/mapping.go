@@ -19,6 +19,15 @@ var (
 	displayNameHeaders = []string{"display name", "name", "full name", "formatted name"}
 )
 
+// The name-part columns Outlook exports beside the first and last name. Its bare "Title" column is the
+// honorific; see namePrefix for when it is read as one.
+const (
+	middleNameHeader = "middle name"
+	nameSuffixHeader = "suffix"
+	honorificHeader  = "title"
+	jobTitleHeader   = "job title"
+)
+
 // emailHeaders are the column names, lower-cased, read as email addresses on import, in preference
 // order: Outlook numbers its three slots, Thunderbird names two.
 var emailHeaders = []string{
@@ -156,8 +165,9 @@ func joinValues(headers map[string]int, row []string, sep string, aliases []stri
 // an email, which the caller skips.
 func rowToContact(headers map[string]int, row []string) (domain.Contact, bool, error) {
 	first := get(headers, row, givenNameHeaders...)
+	middle := get(headers, row, middleNameHeader)
 	last := get(headers, row, familyNameHeaders...)
-	display := displayName(headers, row, first, last)
+	display := displayName(headers, row, first, middle, last)
 	emails := collectEmails(headers, row)
 	if display == "" && len(emails) == 0 {
 		return domain.Contact{}, false, nil
@@ -171,7 +181,10 @@ func rowToContact(headers map[string]int, row []string) (domain.Contact, bool, e
 		UID:           id,
 		FormattedName: display,
 		GivenName:     first,
+		MiddleName:    middle,
 		FamilyName:    last,
+		NamePrefix:    namePrefix(headers, row),
+		NameSuffix:    get(headers, row, nameSuffixHeader),
 		Organization:  get(headers, row, "company", "organisation", "organization"),
 		Title:         jobTitle(headers, row),
 		Note:          get(headers, row, "notes", "note"),
@@ -189,18 +202,11 @@ func rowToContact(headers map[string]int, row []string) (domain.Contact, bool, e
 // displayName returns the row's display name, falling back to the name parts when the file has no such
 // column. Outlook has no display-name column at all, so the fallback is its normal path; the middle
 // name is included there because Outlook exports one and dropping it would silently shorten names.
-func displayName(headers map[string]int, row []string, first, last string) string {
+func displayName(headers map[string]int, row []string, first, middle, last string) string {
 	if name := get(headers, row, displayNameHeaders...); name != "" {
 		return name
 	}
-	parts := []string{first, get(headers, row, "middle name"), last}
-	var present []string
-	for _, p := range parts {
-		if p != "" {
-			present = append(present, p)
-		}
-	}
-	return strings.Join(present, " ")
+	return domain.PersonName(first, middle, last)
 }
 
 // jobTitle reads the contact's role. Outlook's bare "Title" column is an honorific (Mr, Dr), not a job
@@ -208,10 +214,26 @@ func displayName(headers map[string]int, row []string, first, last string) strin
 // job-title column at all: without that check an Outlook contact with no role recorded imports with a
 // job title of "Mr".
 func jobTitle(headers map[string]int, row []string) string {
-	if _, ok := headers["job title"]; ok {
-		return get(headers, row, "job title")
+	if hasJobTitleColumn(headers) {
+		return get(headers, row, jobTitleHeader)
 	}
-	return get(headers, row, "title")
+	return get(headers, row, honorificHeader)
+}
+
+// namePrefix reads the honorific. The bare "Title" column is one only beside a separate job-title column,
+// the shape Outlook writes; a file with "Title" alone uses it for the role (see jobTitle), so it names no
+// honorific.
+func namePrefix(headers map[string]int, row []string) string {
+	if !hasJobTitleColumn(headers) {
+		return ""
+	}
+	return get(headers, row, honorificHeader)
+}
+
+// hasJobTitleColumn reports whether the file carries a job-title column of its own.
+func hasJobTitleColumn(headers map[string]int) bool {
+	_, ok := headers[jobTitleHeader]
+	return ok
 }
 
 // birthday reads a birthday from either exporter's shape: Outlook's single date column or
@@ -286,14 +308,14 @@ func collectAddresses(headers map[string]int, row []string) []domain.ContactAddr
 		if street == "" {
 			street = joinValues(headers, row, streetLineSeparator, spec.combined)
 		}
-		address, err := domain.NewContactAddress(
-			spec.label,
-			street,
-			get(headers, row, spec.locality...),
-			get(headers, row, spec.region...),
-			get(headers, row, spec.postal...),
-			get(headers, row, spec.country...),
-		)
+		address, err := domain.NewContactAddress(domain.AddressInput{
+			Label:      spec.label,
+			Street:     street,
+			Locality:   get(headers, row, spec.locality...),
+			Region:     get(headers, row, spec.region...),
+			PostalCode: get(headers, row, spec.postal...),
+			Country:    get(headers, row, spec.country...),
+		})
 		if err != nil {
 			continue
 		}

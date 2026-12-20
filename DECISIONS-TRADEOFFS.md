@@ -704,18 +704,25 @@ A vCard property the contact model does not hold (a nickname, a web link,
 categories, a vendor's own property) is kept as the line the card wrote and
 written back into the card on export; an edit made in the app keeps it too.
 A property the model holds is never kept this way, so a stale copy cannot
-contradict an edit. Photos, logos and sounds are dropped, as are the lines
-naming the program that wrote the card and when.
+contradict an edit; the model holds every part of a name and of an address,
+so none of those is lost. The lines naming the program that wrote the card
+and when are dropped.
 
 - **Rather than:** decoding the extra properties into fields, which cannot
-  tell a list of categories from one category holding a comma; keeping inline
-  photos along with everything else.
+  tell a list of categories from one category holding a comma.
 - **Gains:** a card goes back out with what it came in with, its parameters
-  and groups as written; an import does not fill the database with image
-  data.
-- **Costs:** a photo does not survive a round trip. The middle name, prefix
-  and suffix are lost too, with the finer parts of an address: they live
-  inside properties the model holds. CSV carries none of it.
+  and groups as written.
+- **Costs:** CSV carries none of the kept lines. It carries the name parts
+  Outlook has columns for; it does not carry an address's PO box or apartment.
+
+### A contact's photo is not kept
+
+A card's photo, logo and sound are dropped on import rather than stored.
+
+- **Rather than:** storing each as the inline image data a card carries.
+- **Gains:** an import does not fill the database with image data the app
+  has nowhere to show.
+- **Costs:** a photo does not survive a round trip through PigeonPost.
 
 ### Each event carries its own time zone
 
