@@ -531,8 +531,9 @@ been recorded as done.
 - **Rather than:** inferring a first pass from an empty cache, which also
   matched an inbox the user keeps at zero and silently exempted all its mail
   from destructive rules.
-- **Gains:** adding a rule or an account never reaches back over existing
-  mail of its own accord.
+- **Gains:** adding a rule never reaches back over existing mail of its own
+  accord; adding an account never moves or deletes what its Inbox already
+  holds, though its first pass applies the rules' marks.
 - **Costs:** mail already filed is untouched until the rule is applied by
   hand. Mail another program moves into the Inbox comes back under a new UID
   and counts as new, a gap recorded with the technical debt.
