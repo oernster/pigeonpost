@@ -197,6 +197,15 @@ describe('the stylesheets', () => {
         expect(block).not.toMatch(/min-width:\s*0;/)
     })
 
+    // The folder tree marks a branch holding unread mail with a class; only this declaration turns that
+    // class into bold type. The Sidebar tests see the class and cannot see whether it draws anything.
+    it('draw a folder holding unread mail in bold', async () => {
+        const {readFileSync} = await nodeFs()
+        const css = withoutComments(readFileSync(`${STYLESHEET_DIR}/list-rows.css`, 'utf8'))
+        const block = css.split('.list-item.folder.has-unread .folder-name {')[1]?.split('}')[0]
+        expect(block).toMatch(/font-weight:\s*700;/)
+    })
+
     // The reader's pinned top never scrolls as a block: capped as a whole, a long thread scrolled the
     // subject and sender out of view inside it. The conversation list is the one part that can grow long,
     // so it carries the cap and scrolls within it. Nothing here lays anything out, so what is held is the

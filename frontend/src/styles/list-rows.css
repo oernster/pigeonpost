@@ -64,6 +64,11 @@
     gap: 8px;
 }
 
+/* A folder holding unread mail, itself or anywhere in its subtree, reads bold until all of it is read. */
+.list-item.folder.has-unread .folder-name {
+    font-weight: 700;
+}
+
 /* A folder row's mark. --folder-icon-size is the one home for its HEIGHT, a little above the 14px type
    the emoji glyphs used to be drawn at: the artwork is cropped to its own edges, so it paints ink across
    the whole box where an emoji face left a margin inside its type size. The range was walked to find it:

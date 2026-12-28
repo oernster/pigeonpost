@@ -79,11 +79,15 @@ export function FolderTree(props: FolderTreeProps) {
                 const depth = ancestorPaths(folder.path, sep).length
                 const parent = hasChildren(folder.path)
                 const isCollapsed = collapsed.has(folder.path)
+                const nestedUnread = descendantUnread(folder, folders, sep)
                 // A collapsed parent's children are not rendered, so their unread would otherwise vanish
                 // from the sidebar (while still counting toward the account badge). Roll it up onto the
                 // collapsed row; an expanded parent shows only its own unread, its children showing theirs.
-                const hiddenUnread = parent && isCollapsed ? descendantUnread(folder, folders, sep) : 0
+                const hiddenUnread = isCollapsed ? nestedUnread : 0
                 const badgeCount = folder.unread + hiddenUnread
+                // Unlike the badge, the bold name ignores the collapse: every folder on the way down to an
+                // unread message carries it, open or closed, until the whole subtree is read.
+                const hasUnread = folder.unread + nestedUnread > 0
                 const rowIndentPx = (depth + 1) * FOLDER_INDENT_STEP_PX
                 const rowStyle = {
                     paddingLeft: rowIndentPx,
@@ -96,6 +100,7 @@ export function FolderTree(props: FolderTreeProps) {
                         className={
                             'list-item folder' +
                             (folder.id === selectedFolder ? ' selected' : '') +
+                            (hasUnread ? ' has-unread' : '') +
                             (folder.id === dragOverId ? ' drag-over' : '') +
                             (folder.id === draggingFolderId ? ' dragging' : '') +
                             (folder.id === droppedId ? ' drop-landed' : '') +

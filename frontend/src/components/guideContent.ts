@@ -59,7 +59,7 @@ export const guideSections: GuideSection[] = [
     },
     {
         heading: 'The folder list',
-        intro: 'One folder each holds the roles below; every other folder and every subfolder carries the plain folder mark. Unread counts badge the folder, the account and the total.',
+        intro: 'One folder each holds the roles below; every other folder and every subfolder carries the plain folder mark. Unread counts badge the folder, the account and the total. A folder name is bold while it or any folder inside it holds unread mail.',
         entries: [
             {icon: folderIcon.inbox, name: 'Inbox', text: 'arriving mail for the account you are in.'},
             {icon: folderIcon.sent, name: 'Sent', text: 'what you have sent, including replies to invitations.'},

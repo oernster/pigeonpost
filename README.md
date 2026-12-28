@@ -181,7 +181,8 @@ crash.
   the folders you keep collapsed are remembered per account and survive an update; a reinstall keeps them too unless you told the
   uninstaller to remove your data.
   One folder each holds Inbox, Sent, Drafts, Trash, Junk and Archive, leading a collapsible tree with
-  unread badges per folder, account and total. The archive is the one folder that never badges: archiving
+  unread badges per folder, account and total. A folder's name is bold while it or any folder inside it
+  holds unread mail. The archive is the one folder that never badges: archiving
   puts a message out of the way, so it stops asking for attention. On Gmail the archive is All Mail, which
   holds a copy of every message you have, so a count there would be the whole mailbox rather than anything
   about archived mail. Reading a message marks it read everywhere it appears, which on Gmail is every

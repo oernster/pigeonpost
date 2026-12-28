@@ -410,6 +410,36 @@ describe('Sidebar: folder tree', () => {
         expect(folderRow('work')!.querySelector('.badge')).toBeNull()
     })
 
+    // The branch below holds one unread message at its foot, beside a sibling that holds none.
+    const branch = (unread: number) => [
+        makeFolder('work', 'Work', 'custom'),
+        makeFolder('reports', 'Work/Reports', 'custom'),
+        makeFolder('y2026', 'Work/Reports/2026', 'custom', {unread}),
+        makeFolder('invoices', 'Work/Invoices', 'custom'),
+    ]
+    const isBold = (row: Element | null) => row!.classList.contains('has-unread')
+
+    it('emboldens a folder holding unread mail and every folder above it, no others', () => {
+        const {folderRow} = renderSidebar({folders: branch(1)})
+        expect(isBold(folderRow('y2026'))).toBe(true)
+        expect(isBold(folderRow('reports'))).toBe(true)
+        expect(isBold(folderRow('work'))).toBe(true)
+        expect(isBold(folderRow('invoices'))).toBe(false)
+    })
+
+    it('leaves the whole branch plain once everything in it is read', () => {
+        const {folderRow} = renderSidebar({folders: branch(0)})
+        for (const id of ['work', 'reports', 'y2026', 'invoices']) {
+            expect(isBold(folderRow(id))).toBe(false)
+        }
+    })
+
+    it('keeps a collapsed parent bold for the unread hidden inside it', () => {
+        localStorage.setItem(collapseKey('a1'), '["Work"]')
+        const {folderRow} = renderSidebar({folders: branch(1)})
+        expect(isBold(folderRow('work'))).toBe(true)
+    })
+
     it('expands a collapsed parent with ArrowRight', () => {
         localStorage.setItem(collapseKey('a1'), '["Work"]')
         const {folderRow} = renderSidebar({folders: nested, selectedFolder: 'work'})
