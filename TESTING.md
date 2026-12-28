@@ -274,7 +274,7 @@ npx vitest run --coverage   # enforce the pure-module coverage gate
   exempt while no longer over the limit fails, so an entry cannot outlive the debt it records. `App.tsx` is
   kept there by decision, held under the ceiling recorded for it; TECH_DEBT.md records why. Test files are outside the limit by design. All four rules were
   verified by planting a violation against each.
-- **Stylesheet test.** `src/styles/stylesheets.test.ts` holds eleven rules the stylesheets state about
+- **Stylesheet test.** `src/styles/stylesheets.test.ts` holds twelve rules the stylesheets state about
   themselves. The first: a `:hover` rule on a class worn by a button must also require `:enabled`. The
   app mark borrowed `.icon-btn` for its geometry and asked for a transparent border, which an ungated
   `.icon-btn:hover` repainted on specificity, so hovering the mark drew a rectangle round it; the
@@ -293,13 +293,14 @@ npx vitest run --coverage   # enforce the pure-module coverage gate
   the flow while it is empty, since an empty box between the bar's edge and its first control put that
   control eight pixels right of every label under it. The seventh holds `.titlebar-left` against
   shrinking: a bar too narrow for everything on it otherwise squeezes the leading group until the
-  controls after it are painted over what it holds. The last three hold the headers that stay on screen while content
+  controls after it are painted over what it holds. Three more hold the headers that stay on screen while content
   scrolls. The reader's top carries no height cap and no overflow of its own, while its conversation list
   carries both: capped as a whole, a long thread scrolled the subject and sender out of view inside it.
   The guide's section headings are sticky, opaque and spaced by padding, so the text passing under one
   cannot show through. The attached-email viewer is a flex column that does not scroll, with the body the
   one part that shrinks and scrolls. Each was measured in a browser on the real stylesheets before it was
-  written down, since jsdom lays nothing out. One more holds every concern file under
+  written down, since jsdom lays nothing out. Another holds the bold name of a folder with unread mail in
+  its subtree, since the sidebar tests see the class and not what it draws. The last holds every concern file under
   `src/styles/` to the 500 lines ARCHITECTURE.md gives as the split figure; it was watched to fail on a
   planted 501-line file. The rules above read their rule through `ruleBlock`, which searches every
   stylesheet and fails when none holds the selector, so splitting a file cannot leave a negative check

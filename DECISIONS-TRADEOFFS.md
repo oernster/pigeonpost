@@ -389,6 +389,20 @@ account's totals.
   marks a whole folder read, because on Gmail doing so to the archive would
   mark the whole mailbox read.
 
+### Bold leads to unread mail; the badge counts it
+
+A folder's name is bold while it or any folder inside it holds unread mail,
+whether the branch is open or collapsed. The badge keeps its narrower
+meaning: a folder's own count, with the hidden subfolders added only while
+the folder is collapsed.
+
+- **Rather than:** the badge alone, under which an open parent gave no sign
+  of unread mail further down; adding the subfolders into every parent's
+  count, which would show the same message several times over.
+- **Gains:** a deep folder's unread mail can be followed down from the top
+  of the tree; no count is repeated.
+- **Costs:** an open parent can be bold with no number beside it.
+
 ### Permanent deletion on Gmail goes through the Bin
 
 Elsewhere a purge marks a message deleted and expunges it where it stands.
@@ -788,9 +802,8 @@ programs actually write.
 Contacts import and export as vCard and as CSV.
 
 - **Rather than:** vCard alone.
-- **Gains:** vCard carries back what it brought, apart from photos and the
-  finer parts of a name or address; CSV covers Outlook's bulk export, which
-  does not write vCard.
+- **Gains:** vCard carries back what it brought, apart from its photo, logo and sound; CSV
+  covers Outlook's bulk export, which does not write vCard.
 - **Costs:** two codecs to keep correct.
 
 ## The interface

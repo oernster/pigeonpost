@@ -75,13 +75,13 @@
    35px read as far too heavy for a list row and 18px as slightly light.
 
    Height, not the longer side. The generated glyphs carry ink and nothing else (see genicons); their
-   aspect runs from 0.93 to 1.46 across the set, so fitting them into a square box sized every mark by
+   aspect runs from 0.94 to 1.49 across the set, so fitting them into a square box sized every mark by
    whichever dimension happened to be longer: snooze stood 15px tall beside a 22px square one, with sent
    and inbox close behind. Sizing by height gives a row of marks one optical height, which is what a
    column of labels needs.
 
    --folder-icon-slot is the fixed width that keeps every label starting at the same x while the marks
-   themselves differ in width. It is the widest aspect in the set (1.46) at this height, rounded up with a
+   themselves differ in width. It is the widest aspect in the set (1.49) at this height, rounded up with a
    little to spare. A future master wider than that overflows its slot rather than being squashed, which
    costs a pixel or two of the 8px gap and leaves the alignment alone; raise the slot if one arrives. */
 .folder-icon {

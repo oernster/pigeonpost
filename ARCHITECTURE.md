@@ -1277,7 +1277,8 @@ in `app_actions.go` still return the raw error, as do the meeting sends in `sche
   on any Node version. Two further
   structural tests read source rather than behaviour: one holds every dialog's action row and scrolling
   body, the other holds the stylesheets' hover gating, the pane watermark's stacking, pointer and
-  token declarations, the empty-list line's pointer gate, the leading line the two bars and the sidebar labels share (see Styles below)
+  token declarations, the empty-list line's pointer gate, the leading line the two bars and the sidebar labels share (see Styles below),
+  the bold name of a folder holding unread mail
   and the pinned headers: the reader's whole top with its capped conversation list, the guide's sticky
   section headings and the attached-email viewer's fixed column.
 
@@ -1435,6 +1436,13 @@ and the Folders header (all inside the pinned `.sidebar-header`) stay put while 
 beneath them. The accounts section is one dropdown rather than a list precisely so the folders keep
 that space. A new sidebar section belongs in `.sidebar-header` unless it is meant to scroll with the
 folders. `Sidebar.test.tsx` pins this structure.
+
+A folder row carries two unread cues with different reach, both read from the cached counts.
+`descendantUnread` (`folderPaths.ts`) sums the subtree. The badge adds that sum only while the folder is
+collapsed, since an expanded folder's children show their own. The `has-unread` class, which draws the
+name in bold, takes it either way, so every folder above an unread message is bold until the whole
+subtree is read. `Sidebar.test.tsx` holds which rows wear the class; `stylesheets.test.ts` holds that
+the class draws bold.
 
 That dropdown is a listbox built in `AccountPicker.tsx`, not a native `select`, for one behavioural
 reason: a native select is silent when the option already showing is re-picked, so choosing the account
