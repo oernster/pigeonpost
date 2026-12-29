@@ -17,6 +17,7 @@ import {SEARCH_MATCH_END, SEARCH_MATCH_START} from '../api'
 import {IDLE_REFOCUS_MS} from '../hooks/useIdleRefocus'
 import {printFrameId, printReadyMarkerId} from '../print'
 import {spiesNotInApi, unstubbedNames} from '../test/apiMock'
+import {pickOption, shownValue} from '../test/dropdown'
 
 const apiSpies = vi.hoisted(() => ({
     version: vi.fn(), author: vi.fn(),
@@ -1733,7 +1734,7 @@ describe('App: search', () => {
 
     it('scopes the search to the selected folder via the scope selector', async () => {
         await renderWithInbox()
-        fireEvent.change(screen.getByLabelText('Search scope'), {target: {value: 'folder'}})
+        pickOption(screen.getByLabelText('Search scope'), 'This folder')
         fireEvent.change(screen.getByLabelText('Search mail'), {target: {value: 'report'}})
         await waitFor(() => expect(apiSpies.searchMessages).toHaveBeenCalledWith('report', 'inbox', ''))
     })
@@ -1774,14 +1775,14 @@ describe('App: search', () => {
 
     it('falls the scope back to all mail when its folder stops being a real one', async () => {
         await renderWithInbox()
-        const scope = screen.getByLabelText('Search scope') as HTMLSelectElement
-        fireEvent.change(scope, {target: {value: 'folder'}})
-        expect(scope.value).toBe('folder')
+        const scope = () => screen.getByLabelText('Search scope')
+        pickOption(scope(), 'This folder')
+        expect(shownValue(scope())).toBe('This folder')
         // The unified mailbox is not a real folder, so it cannot anchor a folder scope. The selector
         // must not claim a narrower scope than the search actually runs with.
         fireEvent.click(screen.getByRole('button', {name: 'View'}))
         fireEvent.click(await screen.findByRole('menuitemcheckbox', {name: 'Unified mailbox'}))
-        await waitFor(() => expect((screen.getByLabelText('Search scope') as HTMLSelectElement).value).toBe('all'))
+        await waitFor(() => expect(shownValue(scope())).toBe('All mail'))
         localStorage.removeItem('unifiedMailbox')
     })
 

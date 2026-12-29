@@ -1,6 +1,9 @@
 import {Rule, RuleAction} from '../api'
-import {ACTION_LABELS, EMPTY_ACTION} from './ruleLabels'
+import {Dropdown} from './Dropdown'
+import {ACTION_LABELS, EMPTY_ACTION, labelOptions} from './ruleLabels'
 import {RuleConditions} from './RuleConditions'
+
+const ACTION_OPTIONS = labelOptions(ACTION_LABELS)
 
 // FolderChoice is one destination a move action can name: a concrete folder in one account, labelled
 // with its account so it is clear a move is account-specific.
@@ -132,32 +135,22 @@ export function RuleEditor({rule, folders, accounts, onChange}: RuleEditorProps)
 
                 {rule.actions.map((action, index) => (
                     <div className={`rule-card${action.kind === 'destroy' ? ' danger' : ''}`} key={`action-${index}`}>
-                        <select
+                        <Dropdown
                             className="rule-action-kind"
-                            aria-label={`Action ${index + 1}`}
+                            ariaLabel={`Action ${index + 1}`}
                             value={action.kind}
-                            onChange={(e) =>
-                                setActions(replaceAt(rule.actions, index, {kind: e.target.value, folderId: ''}))
-                            }
-                        >
-                            {Object.entries(ACTION_LABELS).map(([value, label]) => (
-                                <option key={value} value={value}>{label}</option>
-                            ))}
-                        </select>
+                            onChange={(kind) => setActions(replaceAt(rule.actions, index, {kind, folderId: ''}))}
+                            options={ACTION_OPTIONS}
+                        />
                         {action.kind === 'moveTo' && (
-                            <select
+                            <Dropdown
                                 className="rule-destination"
-                                aria-label={`Destination ${index + 1}`}
+                                ariaLabel={`Destination ${index + 1}`}
+                                placeholder="Choose a folder"
                                 value={action.folderId}
-                                onChange={(e) =>
-                                    setActions(replaceAt(rule.actions, index, {...action, folderId: e.target.value}))
-                                }
-                            >
-                                <option value="">Choose a folder</option>
-                                {reachable.map((f) => (
-                                    <option key={f.id} value={f.id}>{f.label}</option>
-                                ))}
-                            </select>
+                                onChange={(folderId) => setActions(replaceAt(rule.actions, index, {...action, folderId}))}
+                                options={reachable.map((f) => ({value: f.id, label: f.label}))}
+                            />
                         )}
                         {rule.actions.length > 1 && (
                             <button

@@ -1455,6 +1455,14 @@ badge (outlined, matching the folder tree's rolled-up badge: an outline means "n
 unread on accounts with mail newer than their watermarks, with the per-account breakdown one click
 away in the open list.
 
+Every other pick-from-a-list control is `Dropdown.tsx`; the app holds no native `select`. A native
+select's popup is a window of its own that the web engine sizes: on Windows it has twice come up about
+two rows tall, a fault whose cause lies outside the page and was never found. `Dropdown` draws its list in
+the page instead, on the document body at a fixed position, so no scrolling dialog clips it and no dragged
+dialog shifts it. `placeMenu` (`dropdownMenu.ts`) decides where it opens: a list the window can hold is
+always shown whole; only a taller one scrolls, in the roomier side. The keys are the account picker's plus
+Home, End, Page Up, Page Down and typing to jump. `nativeSelect.test.ts` fails if a native select returns.
+
 ## Calendar and contacts
 
 This section records the shape of the address book and calendar; each piece is held to

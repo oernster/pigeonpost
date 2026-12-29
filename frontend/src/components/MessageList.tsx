@@ -3,6 +3,7 @@ import {useVirtualizer, VirtualItem} from '@tanstack/react-virtual'
 import {Message} from '../api'
 import {ConversationHead} from '../threads'
 import type {AccountChip} from '../unified'
+import {Dropdown} from './Dropdown'
 import {MessageRowContent} from './MessageRowContent'
 
 // SearchScope is the search bar's reach: every account, the selected folder or the selected account.
@@ -315,16 +316,17 @@ export function MessageList(props: MessageListProps) {
                         </button>
                     )}
                 </div>
-                <select
+                <Dropdown
                     className="message-search-scope"
-                    aria-label="Search scope"
+                    ariaLabel="Search scope"
                     value={props.searchScope}
-                    onChange={(e) => props.onScopeChange(e.target.value as SearchScope)}
-                >
-                    <option value="all">All mail</option>
-                    <option value="folder" disabled={!props.canScopeFolder}>This folder</option>
-                    <option value="account" disabled={!props.canScopeAccount}>This account</option>
-                </select>
+                    onChange={(v) => props.onScopeChange(v as SearchScope)}
+                    options={[
+                        {value: 'all', label: 'All mail'},
+                        {value: 'folder', label: 'This folder', disabled: !props.canScopeFolder},
+                        {value: 'account', label: 'This account', disabled: !props.canScopeAccount},
+                    ]}
+                />
             </div>
             {searchActive && props.searchDegraded && (
                 <div className="message-search-hint" role="status">Searched as plain text</div>

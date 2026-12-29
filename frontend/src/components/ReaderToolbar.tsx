@@ -1,5 +1,6 @@
 import type {RefObject} from 'react'
 import type {Folder, Message, Tag} from '../api'
+import {Dropdown} from './Dropdown'
 import {TagColourMenu} from './TagColourMenu'
 
 interface ReaderToolbarProps {
@@ -36,6 +37,8 @@ export function ReaderToolbar({
     message, outbox, onBack, backButtonRef, isDraft, onEditDraft, onReply, onReplyAll, onForward, onToggleRead,
     onDelete, onCancelSend, folders, canMoveCopy, onMove, onCopy, messageTags, onToggleTag,
 }: ReaderToolbarProps) {
+    // destinations are the folders a move or copy can name: every one but the message's own.
+    const destinations = folders.filter((f) => f.id !== message.folderId).map((f) => ({value: f.id, label: f.name}))
     return (
         <div className="reader-toolbar">
             {onBack && <button ref={backButtonRef} className="btn" onClick={onBack}>&#8592; Back</button>}
@@ -60,38 +63,14 @@ export function ReaderToolbar({
                         {message.read ? 'Mark as unread' : 'Mark as read'}
                     </button>
                     <button className="btn danger-outline" onClick={() => onDelete(message)}>Delete</button>
-                    {canMoveCopy && folders.filter((f) => f.id !== message.folderId).length > 0 && (
+                    {canMoveCopy && destinations.length > 0 && (
                         <>
-                            <select
-                                className="move-select"
-                                value=""
-                                aria-label="Move to folder"
-                                onChange={(e) => {
-                                    if (e.target.value) {
-                                        onMove(message, e.target.value)
-                                    }
-                                }}
-                            >
-                                <option value="">Move to…</option>
-                                {folders.filter((f) => f.id !== message.folderId).map((f) => (
-                                    <option key={f.id} value={f.id}>{f.name}</option>
-                                ))}
-                            </select>
-                            <select
-                                className="move-select"
-                                value=""
-                                aria-label="Copy to folder"
-                                onChange={(e) => {
-                                    if (e.target.value) {
-                                        onCopy(message, e.target.value)
-                                    }
-                                }}
-                            >
-                                <option value="">Copy to…</option>
-                                {folders.filter((f) => f.id !== message.folderId).map((f) => (
-                                    <option key={f.id} value={f.id}>{f.name}</option>
-                                ))}
-                            </select>
+                            <Dropdown className="move-select" ariaLabel="Move to folder" placeholder="Move to…"
+                                      value="" options={destinations}
+                                      onChange={(id) => onMove(message, id)}/>
+                            <Dropdown className="move-select" ariaLabel="Copy to folder" placeholder="Copy to…"
+                                      value="" options={destinations}
+                                      onChange={(id) => onCopy(message, id)}/>
                         </>
                     )}
                     <TagColourMenu

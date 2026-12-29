@@ -52,6 +52,7 @@ export default defineConfig({
         'src/hoverStatus.ts',
         'src/hoverProbe.ts',
         'src/composeEmoji.ts',
+        'src/dropdownMenu.ts',
       ],
       thresholds: {lines: 100, functions: 100, statements: 100, branches: 100},
     },

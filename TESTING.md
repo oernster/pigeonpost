@@ -256,7 +256,7 @@ npx vitest run --coverage   # enforce the pure-module coverage gate
   `caldavAccount`, `unified`, `schedule`, `snooze`, `toolbarNav`, `pastedHtml`, `confirmations`,
   `undoStack`, `editClipboard`, `paneLayout`, `emailColors`, `dragScroll`, `optimisticList`,
   `autoScroll`, `draftEdit`, `modalDrag`, `emoji`, `emojiDocument`, `hoverStatus`, `hoverProbe`,
-  `composeEmoji`)
+  `composeEmoji`, `dropdownMenu`)
   carry a v8 coverage gate at 100% lines, functions, statements and branches, listed in `vite.config.ts`
   under `coverage.include`. Hooks and components are tested but not gated: a React hook fuses logic with
   framework plumbing, so a blanket 100% there buys brittle tests, not correctness.
@@ -274,6 +274,9 @@ npx vitest run --coverage   # enforce the pure-module coverage gate
   exempt while no longer over the limit fails, so an entry cannot outlive the debt it records. `App.tsx` is
   kept there by decision, held under the ceiling recorded for it; TECH_DEBT.md records why. Test files are outside the limit by design. All four rules were
   verified by planting a violation against each.
+- **Native select test.** `src/test/nativeSelect.test.ts` fails if any front-end module renders a native
+  `select`, whose popup the page cannot size; `Dropdown.tsx` is the control to use. It was watched to fail
+  on a planted one.
 - **Stylesheet test.** `src/styles/stylesheets.test.ts` holds twelve rules the stylesheets state about
   themselves. The first: a `:hover` rule on a class worn by a button must also require `:enabled`. The
   app mark borrowed `.icon-btn` for its geometry and asked for a transparent border, which an ungated

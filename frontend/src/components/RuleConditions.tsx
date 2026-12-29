@@ -1,6 +1,14 @@
 import {Fragment} from 'react'
 import {Rule, RuleCondition} from '../api'
-import {EMPTY_CONDITION, FIELD_LABELS, OPERATOR_LABELS, isNegative} from './ruleLabels'
+import {Dropdown} from './Dropdown'
+import {EMPTY_CONDITION, FIELD_LABELS, OPERATOR_LABELS, isNegative, labelOptions} from './ruleLabels'
+
+const FIELD_OPTIONS = labelOptions(FIELD_LABELS)
+const OPERATOR_OPTIONS = labelOptions(OPERATOR_LABELS)
+const MATCH_MODE_OPTIONS = [
+    {value: 'any', label: 'any of these apply'},
+    {value: 'all', label: 'all of these apply'},
+]
 
 interface RuleConditionsProps {
     rule: Rule
@@ -41,28 +49,20 @@ export function RuleConditions({rule, onChange}: RuleConditionsProps) {
 
     const card = (condition: RuleCondition, index: number, exception: boolean) => (
         <div className="rule-card">
-            <select
+            <Dropdown
                 className="rule-field"
-                aria-label={`Field ${index + 1}`}
+                ariaLabel={`Field ${index + 1}`}
                 value={condition.field}
-                onChange={(e) => setConditions(replaceAt(rule.conditions, index, {...condition, field: e.target.value}))}
-            >
-                {Object.entries(FIELD_LABELS).map(([value, label]) => (
-                    <option key={value} value={value}>{label}</option>
-                ))}
-            </select>
-            <select
+                onChange={(field) => setConditions(replaceAt(rule.conditions, index, {...condition, field}))}
+                options={FIELD_OPTIONS}
+            />
+            <Dropdown
                 className="rule-operator"
-                aria-label={`Operator ${index + 1}`}
+                ariaLabel={`Operator ${index + 1}`}
                 value={condition.operator === 'notContains' ? 'contains' : condition.operator}
-                onChange={(e) =>
-                    setConditions(replaceAt(rule.conditions, index, {...condition, operator: e.target.value}))
-                }
-            >
-                {Object.entries(OPERATOR_LABELS).map(([value, label]) => (
-                    <option key={value} value={value}>{label}</option>
-                ))}
-            </select>
+                onChange={(operator) => setConditions(replaceAt(rule.conditions, index, {...condition, operator}))}
+                options={OPERATOR_OPTIONS}
+            />
             <input
                 className="tag-name-input rule-text"
                 placeholder="text to match"
@@ -119,15 +119,13 @@ export function RuleConditions({rule, onChange}: RuleConditionsProps) {
             <section className="rule-section">
                 <div className="rule-section-head">
                     <h3 className="rule-section-title">When a message matches</h3>
-                    <select
+                    <Dropdown
                         className="rule-mode"
-                        aria-label="Match mode"
+                        ariaLabel="Match mode"
                         value={rule.matchMode}
-                        onChange={(e) => onChange({...rule, matchMode: e.target.value} as Rule)}
-                    >
-                        <option value="any">any of these apply</option>
-                        <option value="all">all of these apply</option>
-                    </select>
+                        onChange={(matchMode) => onChange({...rule, matchMode} as Rule)}
+                        options={MATCH_MODE_OPTIONS}
+                    />
                 </div>
                 {matches.length === 0 && (
                     <p className="rule-empty">No conditions, so every message counts unless an exception below lets it off.</p>

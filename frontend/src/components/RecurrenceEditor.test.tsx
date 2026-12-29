@@ -3,6 +3,7 @@
 import {afterEach, describe, expect, it, vi} from 'vitest'
 import {cleanup, fireEvent, render, screen} from '@testing-library/react'
 import {RecurrenceEditor} from './RecurrenceEditor'
+import {pickOption, shownValue} from '../test/dropdown'
 
 const START = '2026-09-18T09:00'
 
@@ -23,9 +24,9 @@ describe('RecurrenceEditor interval', () => {
     it('builds a two-weekly rule from the unit and the interval', () => {
         const onChange = vi.fn()
         render(<RecurrenceEditor value="" onChange={onChange} startDate={START}/>)
-        fireEvent.change(screen.getByLabelText('Repeat'), {target: {value: 'WEEKLY'}})
+        pickOption(screen.getByLabelText('Repeat'), 'week')
         fireEvent.change(screen.getByLabelText('Interval'), {target: {value: '2'}})
         expect(onChange).toHaveBeenLastCalledWith('FREQ=WEEKLY;INTERVAL=2')
-        expect(screen.getByRole('option', {name: 'weeks'})).toBeTruthy()
+        expect(shownValue(screen.getByLabelText('Repeat'))).toBe('weeks')
     })
 })

@@ -56,5 +56,5 @@ function clamp(value: number, min: number, max: number): number {
 // isDragHandle reports whether a pointer-down inside the header should start a drag. A press on a control
 // (the close cross or anything else placed on the bar later) must reach that control instead.
 export function isDragHandle(target: Element | null): boolean {
-    return target !== null && target.closest('button, input, select, textarea, a') === null
+    return target !== null && target.closest('button, input, textarea, a') === null
 }

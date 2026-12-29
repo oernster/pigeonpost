@@ -44,6 +44,11 @@ export const ACTION_LABELS: Record<string, string> = {
     destroy: 'Delete permanently',
 }
 
+// labelOptions turns one of the label maps above into a dropdown's options, in the order it is written.
+export function labelOptions(labels: Record<string, string>): {value: string; label: string}[] {
+    return Object.entries(labels).map(([value, label]) => ({value, label}))
+}
+
 // ACTION_PHRASES are the same actions worded to read inside a sentence, for the summary line. They are
 // a separate map rather than a lower-cased ACTION_LABELS, because lower-casing the rendered line would
 // also flatten the folder name a move names.

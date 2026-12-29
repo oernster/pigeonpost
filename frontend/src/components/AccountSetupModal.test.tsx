@@ -12,6 +12,7 @@ import type {ComponentProps} from 'react'
 import {AccountSetupModal} from './AccountSetupModal'
 import type {Account} from '../api'
 import {spiesNotInApi, unstubbedNames} from '../test/apiMock'
+import {pickOption} from '../test/dropdown'
 
 const apiSpies = vi.hoisted(() => ({
     addAccount: vi.fn(),
@@ -167,7 +168,7 @@ describe('AccountSetupModal: manual add', () => {
     it('tracks the POP3 port when the protocol changes', () => {
         startManual()
         expect(screen.getByDisplayValue('993')).toBeInTheDocument()
-        setValue(screen.getByDisplayValue('IMAP (keeps mail on the server)'), 'pop3')
+        pickOption(screen.getByRole('combobox', {name: /Protocol/}), 'POP3 (downloads mail, single inbox)')
         expect(screen.getByDisplayValue('995')).toBeInTheDocument()
     })
 

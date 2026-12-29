@@ -17,6 +17,7 @@
 @import './styles/reader-invite-attachments.css';
 @import './styles/compose-and-wizard.css';
 @import './styles/accounts-and-folders.css';
+@import './styles/dropdown.css';
 @import './styles/tags-and-pickers.css';
 @import './styles/menus-and-attachments.css';
 @import './styles/email-viewer.css';

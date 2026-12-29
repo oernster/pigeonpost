@@ -1,4 +1,5 @@
 import type {Dispatch, SetStateAction} from 'react'
+import {Dropdown} from './Dropdown'
 import {RecipientField} from './RecipientField'
 import type {useContactPool} from '../hooks/useContactPool'
 import type {useSeparatorCorrection} from '../hooks/useSeparatorCorrection'
@@ -43,13 +44,9 @@ export function ComposeHeader({
         {senders.length > 1 && (
             <label className="field">
                 <span>From</span>
-                <select value={from} onChange={(e) => setFrom(e.target.value)}>
-                    {senders.map((s) => (
-                        <option key={s.address} value={s.address}>
-                            {s.name ? `${s.name} <${s.address}>` : s.address}
-                        </option>
-                    ))}
-                </select>
+                <Dropdown value={from} onChange={setFrom} options={senders.map((s) => ({
+                    value: s.address, label: s.name ? `${s.name} <${s.address}>` : s.address,
+                }))}/>
             </label>
         )}
         <RecipientField label="To" value={to} placeholder="name@example.com, other@example.com"

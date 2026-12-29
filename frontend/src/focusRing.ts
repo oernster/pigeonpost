@@ -25,7 +25,7 @@ export function focusRingRoot(): Document | HTMLElement {
 export function focusRingElements(root: ParentNode): HTMLElement[] {
     const selector = [
         'a[href]', 'button:not([disabled])', 'input:not([disabled])',
-        'select:not([disabled])', 'textarea:not([disabled])', '[tabindex]:not([tabindex="-1"])',
+        'textarea:not([disabled])', '[tabindex]:not([tabindex="-1"])',
     ].join(',')
     return Array.from(root.querySelectorAll<HTMLElement>(selector)).filter((el) => {
         if (el.tabIndex < 0 || el.hasAttribute('disabled')) {

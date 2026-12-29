@@ -8,6 +8,7 @@ import {ConfirmDialog} from './ConfirmDialog'
 import {ScopeChooser} from './ScopeChooser'
 import {RecurrenceEditor} from './RecurrenceEditor'
 import {DateField} from './DateField'
+import {Dropdown} from './Dropdown'
 import {
     DEFAULT_REMINDER_MINUTES,
     REMINDER_PRESETS,
@@ -73,6 +74,14 @@ export const meetingView = (f: EventForm): string => JSON.stringify({
     recurrence: f.recurrence,
     attendees: f.attendees.map((a) => [a.address, a.commonName, a.role, a.rsvp]),
 })
+
+// reminderOptions are the preset lead times, led by the reminder's own when it is not one of them.
+const reminderOptions = (minutes: number) => [
+    ...(REMINDER_PRESETS.some((p) => p.minutes === minutes)
+        ? []
+        : [{value: String(minutes), label: `${minutes} minutes before`}]),
+    ...REMINDER_PRESETS.map((p) => ({value: String(p.minutes), label: p.label})),
+]
 
 interface EventFormModalProps {
     form: EventForm
@@ -165,13 +174,12 @@ export function EventFormModal({
                         <input className="tag-name-input" placeholder="Event title" value={form.summary} autoFocus
                                onChange={(e) => set('summary', e.target.value)}/>
                         {calendars.length > 0 && (
-                            <select className="tag-name-input" aria-label="Calendar" value={form.calendarId}
-                                    onChange={(e) => set('calendarId', e.target.value)}>
-                                <option value="">No calendar</option>
-                                {calendars.map((c) => (
-                                    <option key={c.id} value={c.id}>{c.name}</option>
-                                ))}
-                            </select>
+                            <Dropdown className="tag-name-input" ariaLabel="Calendar" value={form.calendarId}
+                                      onChange={(v) => set('calendarId', v)}
+                                      options={[
+                                          {value: '', label: 'No calendar'},
+                                          ...calendars.map((c) => ({value: c.id, label: c.name})),
+                                      ]}/>
                         )}
                     </div>
                     <div className="modal-body">
@@ -191,25 +199,21 @@ export function EventFormModal({
                         {!form.allDay && (
                             <label className="cal-tz">
                                 Time zone
-                                <select className="tag-name-input" aria-label="Time zone" value={form.timeZone}
-                                        onChange={(e) => set('timeZone', e.target.value)}>
-                                    {zoneOptions(form.timeZone).map((z) => (
-                                        <option key={z} value={z}>{z}</option>
-                                    ))}
-                                </select>
+                                <Dropdown className="tag-name-input" ariaLabel="Time zone" value={form.timeZone}
+                                          onChange={(v) => set('timeZone', v)}
+                                          options={zoneOptions(form.timeZone).map((z) => ({value: z, label: z}))}/>
                             </label>
                         )}
                         <input className="tag-name-input" placeholder="Location" value={form.location}
                                onChange={(e) => set('location', e.target.value)}/>
                         <label className="cal-category">
                             Category
-                            <select className="tag-name-input" aria-label="Category" value={form.category}
-                                    onChange={(e) => set('category', e.target.value)}>
-                                <option value="">None</option>
-                                {EVENT_CATEGORIES.map((c) => (
-                                    <option key={c.value} value={c.value}>{`${c.emoji} ${c.label}`}</option>
-                                ))}
-                            </select>
+                            <Dropdown className="tag-name-input" ariaLabel="Category" value={form.category}
+                                      onChange={(v) => set('category', v)}
+                                      options={[
+                                          {value: '', label: 'None'},
+                                          ...EVENT_CATEGORIES.map((c) => ({value: c.value, label: `${c.emoji} ${c.label}`})),
+                                      ]}/>
                         </label>
                         <textarea className="tag-name-input" placeholder="Description" rows={2} value={form.description}
                                   onChange={(e) => set('description', e.target.value)}/>
@@ -245,15 +249,8 @@ export function EventFormModal({
                             </div>
                             {form.reminders.map((r, i) => (
                                 <div key={i} className="reminder-row">
-                                    <select className="tag-name-input" aria-label="Reminder" value={r}
-                                            onChange={(e) => setReminder(i, Number(e.target.value))}>
-                                        {!REMINDER_PRESETS.some((p) => p.minutes === r) && (
-                                            <option value={r}>{r} minutes before</option>
-                                        )}
-                                        {REMINDER_PRESETS.map((p) => (
-                                            <option key={p.minutes} value={p.minutes}>{p.label}</option>
-                                        ))}
-                                    </select>
+                                    <Dropdown className="tag-name-input" ariaLabel="Reminder" value={String(r)}
+                                              onChange={(v) => setReminder(i, Number(v))} options={reminderOptions(r)}/>
                                     <button type="button" className="btn danger" aria-label="Remove reminder"
                                             onClick={() => removeReminder(i)}>×</button>
                                 </div>

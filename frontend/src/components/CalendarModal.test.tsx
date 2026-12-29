@@ -11,6 +11,7 @@ import {afterEach, beforeEach, describe, expect, it, vi} from 'vitest'
 import {cleanup, fireEvent, render, screen, waitFor, within} from '@testing-library/react'
 import type {ComponentProps} from 'react'
 import {CalendarModal} from './CalendarModal'
+import {pickOption} from '../test/dropdown'
 import {EventScope} from '../api'
 import type {Calendar, CalendarEvent, CalendarEventInstance} from '../api'
 import {spiesNotInApi, unstubbedNames} from '../test/apiMock'
@@ -526,7 +527,7 @@ describe('CalendarModal: the event form, beyond the main flows', () => {
         await openNewEvent()
         fireEvent.click(screen.getByRole('button', {name: '+ Add reminder'}))
         fireEvent.click(screen.getByRole('button', {name: '+ Add reminder'}))
-        fireEvent.change(screen.getAllByRole('combobox', {name: 'Reminder'})[1], {target: {value: '5'}})
+        pickOption(screen.getAllByRole('combobox', {name: 'Reminder'})[1], '5 minutes before')
         fireEvent.click(screen.getAllByRole('button', {name: 'Remove reminder'})[0])
         fireEvent.click(screen.getByRole('button', {name: 'Add event'}))
         await waitFor(() => expect(apiSpies.saveEvent).toHaveBeenCalledWith(expect.objectContaining({reminders: [5]})))

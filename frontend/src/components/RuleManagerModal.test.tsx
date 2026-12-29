@@ -9,6 +9,7 @@ import {act, cleanup, fireEvent, render, screen, waitFor} from '@testing-library
 import {RuleManagerModal} from './RuleManagerModal'
 import type {Account, Rule, RuleBackfill} from '../api'
 import {spiesNotInApi, unstubbedNames} from '../test/apiMock'
+import {optionLabels, pickOption, shownValue} from '../test/dropdown'
 
 const apiSpies = vi.hoisted(() => ({
     listFolders: vi.fn(),
@@ -420,12 +421,12 @@ describe('RuleManagerModal', () => {
         renderModal([buildRule()])
         fireEvent.click(screen.getByLabelText('Edit Newsletters'))
         await waitFor(() => expect(apiSpies.listFolders).toHaveBeenCalled())
-        fireEvent.change(screen.getByLabelText('Action 1'), {target: {value: 'moveTo'}})
+        pickOption(screen.getByLabelText('Action 1'), 'Move to folder')
 
         const save = screen.getByText('Save rule') as HTMLButtonElement
         expect(save.disabled).toBe(true)
 
-        fireEvent.change(screen.getByLabelText('Destination 1'), {target: {value: 'f2'}})
+        pickOption(screen.getByLabelText('Destination 1'), 'me@personal.example / Receipts')
         expect((screen.getByText('Save rule') as HTMLButtonElement).disabled).toBe(false)
     })
 
@@ -500,8 +501,8 @@ describe('RuleManagerModal', () => {
     it('starts a new rule on all fields and all-of-these', async () => {
         renderModal([])
         fireEvent.click(screen.getByText('New rule'))
-        expect((screen.getByLabelText('Field 1') as HTMLSelectElement).value).toBe('all')
-        expect((screen.getByLabelText('Match mode') as HTMLSelectElement).value).toBe('all')
+        expect(shownValue(screen.getByLabelText('Field 1'))).toBe('All fields')
+        expect(shownValue(screen.getByLabelText('Match mode'))).toBe('all of these apply')
     })
 
     it('spells the joiner out between the condition rows and follows the match mode', async () => {
@@ -513,7 +514,7 @@ describe('RuleManagerModal', () => {
         fireEvent.click(screen.getByText('+ Add condition'))
         expect(screen.getByText('and')).toBeTruthy()
 
-        fireEvent.change(screen.getByLabelText('Match mode'), {target: {value: 'any'}})
+        pickOption(screen.getByLabelText('Match mode'), 'any of these apply')
         expect(screen.getByText('or')).toBeTruthy()
         expect(screen.queryByText('and')).toBeNull()
     })
@@ -643,14 +644,13 @@ describe('RuleManagerModal account scope', () => {
         renderModal([buildRule()])
         fireEvent.click(screen.getByLabelText('Edit Newsletters'))
         await waitFor(() => expect(apiSpies.listFolders).toHaveBeenCalledTimes(2))
-        fireEvent.change(screen.getByLabelText('Action 1'), {target: {value: 'moveTo'}})
+        pickOption(screen.getByLabelText('Action 1'), 'Move to folder')
 
-        const options = () =>
-            [...(screen.getByLabelText('Destination 1') as HTMLSelectElement).options].map((o) => o.value)
-        expect(options()).toEqual(['', 'f2', 'f9'])
+        const options = () => optionLabels(screen.getByLabelText('Destination 1'))
+        expect(options()).toEqual(['me@personal.example / Receipts', 'me@work.example / Filed'])
 
         fireEvent.click(screen.getByText('me@personal.example'))
-        expect(options()).toEqual(['', 'f2'])
+        expect(options()).toEqual(['me@personal.example / Receipts'])
     })
 
     // Narrowing the scope after choosing a destination would otherwise leave a move pointing at an
@@ -659,12 +659,12 @@ describe('RuleManagerModal account scope', () => {
         renderModal([buildRule()])
         fireEvent.click(screen.getByLabelText('Edit Newsletters'))
         await waitFor(() => expect(apiSpies.listFolders).toHaveBeenCalledTimes(2))
-        fireEvent.change(screen.getByLabelText('Action 1'), {target: {value: 'moveTo'}})
-        fireEvent.change(screen.getByLabelText('Destination 1'), {target: {value: 'f9'}})
+        pickOption(screen.getByLabelText('Action 1'), 'Move to folder')
+        pickOption(screen.getByLabelText('Destination 1'), 'me@work.example / Filed')
         expect((screen.getByText('Save rule') as HTMLButtonElement).disabled).toBe(false)
 
         fireEvent.click(screen.getByText('me@personal.example'))
-        expect((screen.getByLabelText('Destination 1') as HTMLSelectElement).value).toBe('')
+        expect(shownValue(screen.getByLabelText('Destination 1'))).toBe('Choose a folder')
         expect((screen.getByText('Save rule') as HTMLButtonElement).disabled).toBe(true)
     })
 
@@ -701,9 +701,9 @@ describe('RuleManagerModal account labelling', () => {
         renderModal([buildRule()])
         fireEvent.click(screen.getByLabelText('Edit Newsletters'))
         await waitFor(() => expect(apiSpies.listFolders).toHaveBeenCalledTimes(2))
-        fireEvent.change(screen.getByLabelText('Action 1'), {target: {value: 'moveTo'}})
-        const labels = [...(screen.getByLabelText('Destination 1') as HTMLSelectElement).options].map((o) => o.text)
-        expect(labels).toEqual(['Choose a folder', 'me@personal.example / Receipts', 'me@work.example / Filed'])
+        pickOption(screen.getByLabelText('Action 1'), 'Move to folder')
+        expect(optionLabels(screen.getByLabelText('Destination 1')))
+            .toEqual(['me@personal.example / Receipts', 'me@work.example / Filed'])
     })
 
     it('falls back to the display name when an account has no address', () => {

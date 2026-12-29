@@ -8,6 +8,7 @@ import {cleanup, fireEvent, render, screen, waitFor, within} from '@testing-libr
 import type {ComponentProps} from 'react'
 import userEvent from '@testing-library/user-event'
 import {Reader} from './Reader'
+import {optionLabels, pickOption} from '../test/dropdown'
 import type {Folder, Message, MessageBody, Tag} from '../api'
 import {TAG_PALETTE, colourTagId} from '../tagColours'
 import {formatBytes} from '../readerFormat'
@@ -207,20 +208,17 @@ describe('Reader: move and copy', () => {
         makeFolder({id: 'work', name: 'Work'}),
     ]
 
-    it('offers move and copy of the current message to other folders', async () => {
-        const user = userEvent.setup()
+    it('offers move and copy of the current message to other folders', () => {
         const {message, onMove, onCopy} = renderReader({folders, canMoveCopy: true})
-        await user.selectOptions(screen.getByLabelText('Move to folder'), 'archive')
-        await user.selectOptions(screen.getByLabelText('Copy to folder'), 'work')
+        pickOption(screen.getByLabelText('Move to folder'), 'Archive')
+        pickOption(screen.getByLabelText('Copy to folder'), 'Work')
         expect(onMove).toHaveBeenCalledWith(message, 'archive')
         expect(onCopy).toHaveBeenCalledWith(message, 'work')
     })
 
     it('omits the current folder from the destinations', () => {
         renderReader({folders, canMoveCopy: true})
-        const move = screen.getByLabelText('Move to folder')
-        expect(within(move).queryByRole('option', {name: 'Inbox'})).toBeNull()
-        expect(within(move).getByRole('option', {name: 'Archive'})).toBeInTheDocument()
+        expect(optionLabels(screen.getByLabelText('Move to folder'))).toEqual(['Archive', 'Work'])
     })
 
     it('hides move and copy when the account cannot move or copy', () => {

@@ -122,7 +122,7 @@
     border-color: var(--danger);
 }
 
-.rule-card select,
+.rule-card .dropdown,
 .rule-mode {
     background-color: var(--bg-elev-2);
     color: var(--text);
@@ -131,14 +131,14 @@
     padding: 6px 8px;
 }
 
-.rule-card select:focus,
+.rule-card .dropdown:focus,
 .rule-mode:focus,
 .rule-card input:focus {
     border-color: var(--accent);
     outline: none;
 }
 
-/* The selects are sized to their content rather than shared evenly, so the match text (the part that
+/* The dropdowns are sized to their content rather than shared evenly, so the match text (the part that
    varies; the only part the user types) takes the slack. */
 .rule-field {
     flex: 0 0 130px;

@@ -9,6 +9,7 @@
 // weekday patterns are recomputed from the event start rather than preserved verbatim.
 import {useEffect, useState} from 'react'
 import {DateField} from './DateField'
+import {Dropdown} from './Dropdown'
 
 // WEEKDAYS lists the RFC 5545 weekday codes in display order with a short label for the weekly picker.
 const WEEKDAYS: {code: string; label: string}[] = [
@@ -50,7 +51,18 @@ type MonthPattern = 'day' | 'weekday' | 'lastDay' | 'firstWeekday' | 'lastWeekda
 
 // MONTH_PRESETS are the MonthPattern values that do not derive from the event start; they are offered
 // only for monthly rules and reset when the frequency becomes yearly.
-const MONTH_PRESETS: MonthPattern[] = ['lastDay', 'firstWeekday', 'lastWeekday']
+const MONTH_PRESET_OPTIONS: {value: MonthPattern; label: string}[] = [
+    {value: 'lastDay', label: 'On the last day of the month'},
+    {value: 'firstWeekday', label: 'On the first weekday of the month'},
+    {value: 'lastWeekday', label: 'On the last weekday of the month'},
+]
+const MONTH_PRESETS: MonthPattern[] = MONTH_PRESET_OPTIONS.map((o) => o.value)
+
+const END_OPTIONS: {value: EndMode; label: string}[] = [
+    {value: 'never', label: 'Never ends'},
+    {value: 'count', label: 'Ends after'},
+    {value: 'until', label: 'Ends on date'},
+]
 
 // WEEKDAY_SET is the Monday-to-Friday BYDAY list a first/last-weekday preset pairs with a BYSETPOS.
 const WEEKDAY_SET = ['MO', 'TU', 'WE', 'TH', 'FR']
@@ -266,29 +278,25 @@ export function RecurrenceEditor({value, onChange, startDate}: RecurrenceEditorP
                 <input className="tag-name-input recur-interval-num" type="number" min={MIN_INTERVAL}
                        aria-label="Interval" value={state.interval} disabled={state.freq === ''}
                        onChange={(e) => update({interval: Math.max(MIN_INTERVAL, Number(e.target.value) || MIN_INTERVAL)})}/>
-                <select className="tag-name-input" aria-label="Repeat" value={state.freq}
-                        onChange={(e) => changeFreq(e.target.value as Frequency)}>
-                    <option value="">Does not repeat</option>
-                    <option value="DAILY">{unitLabel('DAILY', state.interval)}</option>
-                    <option value="WEEKLY">{unitLabel('WEEKLY', state.interval)}</option>
-                    <option value="MONTHLY">{unitLabel('MONTHLY', state.interval)}</option>
-                    <option value="YEARLY">{unitLabel('YEARLY', state.interval)}</option>
-                </select>
+                <Dropdown className="tag-name-input" ariaLabel="Repeat" value={state.freq}
+                          onChange={(v) => changeFreq(v as Frequency)}
+                          options={[
+                              {value: '', label: 'Does not repeat'},
+                              {value: 'DAILY', label: unitLabel('DAILY', state.interval)},
+                              {value: 'WEEKLY', label: unitLabel('WEEKLY', state.interval)},
+                              {value: 'MONTHLY', label: unitLabel('MONTHLY', state.interval)},
+                              {value: 'YEARLY', label: unitLabel('YEARLY', state.interval)},
+                          ]}/>
             </div>
 
             {showPattern && facts && (
-                <select className="tag-name-input" aria-label="Repeat pattern" value={state.pattern}
-                        onChange={(e) => update({pattern: e.target.value as MonthPattern})}>
-                    <option value="day">{patternDayLabel(state.freq, facts)}</option>
-                    <option value="weekday">{patternWeekdayLabel(state.freq, facts)}</option>
-                    {state.freq === 'MONTHLY' && (
-                        <>
-                            <option value="lastDay">On the last day of the month</option>
-                            <option value="firstWeekday">On the first weekday of the month</option>
-                            <option value="lastWeekday">On the last weekday of the month</option>
-                        </>
-                    )}
-                </select>
+                <Dropdown className="tag-name-input" ariaLabel="Repeat pattern" value={state.pattern}
+                          onChange={(v) => update({pattern: v as MonthPattern})}
+                          options={[
+                              {value: 'day', label: patternDayLabel(state.freq, facts)},
+                              {value: 'weekday', label: patternWeekdayLabel(state.freq, facts)},
+                              ...(state.freq === 'MONTHLY' ? MONTH_PRESET_OPTIONS : []),
+                          ]}/>
             )}
 
             {state.freq === 'WEEKLY' && (
@@ -304,12 +312,8 @@ export function RecurrenceEditor({value, onChange, startDate}: RecurrenceEditorP
 
             {state.freq !== '' && (
                 <div className="rule-form-row recur-end">
-                    <select className="tag-name-input" aria-label="Ends" value={state.endMode}
-                            onChange={(e) => changeEndMode(e.target.value as EndMode)}>
-                        <option value="never">Never ends</option>
-                        <option value="count">Ends after</option>
-                        <option value="until">Ends on date</option>
-                    </select>
+                    <Dropdown className="tag-name-input" ariaLabel="Ends" value={state.endMode}
+                              onChange={(v) => changeEndMode(v as EndMode)} options={END_OPTIONS}/>
                     {state.endMode === 'count' && (
                         <label className="recur-interval">
                             <input className="tag-name-input recur-interval-num" type="number" min={1}

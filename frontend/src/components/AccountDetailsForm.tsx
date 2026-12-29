@@ -1,4 +1,5 @@
 import {useBackdropDismiss} from './useBackdropDismiss'
+import {Dropdown} from './Dropdown'
 import {ModalClose} from './ModalClose'
 import {RichTextField} from './RichTextField'
 import {MICROSOFT_IMAP_HELP_URL, MICROSOFT_IMAP_NOTE, PROTOCOL_OPTIONS, SECURITY_OPTIONS} from '../accountProviders'
@@ -35,11 +36,7 @@ export function AccountDetailsForm({form, onClose}: AccountDetailsFormProps) {
                 <legend>Incoming ({protocol.toUpperCase()})</legend>
                 <label className="field">
                     <span>Protocol</span>
-                    <select value={protocol} onChange={(e) => onProtocolChange(e.target.value)}>
-                        {PROTOCOL_OPTIONS.map((o) => (
-                            <option key={o.value} value={o.value}>{o.label}</option>
-                        ))}
-                    </select>
+                    <Dropdown value={protocol} onChange={onProtocolChange} options={PROTOCOL_OPTIONS}/>
                 </label>
                 <label className="field">
                     <span>Server</span>
@@ -59,11 +56,7 @@ export function AccountDetailsForm({form, onClose}: AccountDetailsFormProps) {
                     </label>
                     <label className="field">
                         <span>Security</span>
-                        <select value={inSecurity} onChange={(e) => setInSecurity(e.target.value)}>
-                            {SECURITY_OPTIONS.map((o) => (
-                                <option key={o.value} value={o.value}>{o.label}</option>
-                            ))}
-                        </select>
+                        <Dropdown value={inSecurity} onChange={setInSecurity} options={SECURITY_OPTIONS}/>
                     </label>
                 </div>
             </fieldset>
@@ -88,11 +81,7 @@ export function AccountDetailsForm({form, onClose}: AccountDetailsFormProps) {
                     </label>
                     <label className="field">
                         <span>Security</span>
-                        <select value={outSecurity} onChange={(e) => setOutSecurity(e.target.value)}>
-                            {SECURITY_OPTIONS.map((o) => (
-                                <option key={o.value} value={o.value}>{o.label}</option>
-                            ))}
-                        </select>
+                        <Dropdown value={outSecurity} onChange={setOutSecurity} options={SECURITY_OPTIONS}/>
                     </label>
                 </div>
             </fieldset>

@@ -1,0 +1,75 @@
+/* The app's own dropdown (components/Dropdown.tsx), used wherever a native select would be. The closed
+   control takes its colours and padding from the class its place in the app gives it; this file holds what
+   every one of them shares, then the open list. */
+.dropdown {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    text-align: left;
+    cursor: pointer;
+}
+
+.dropdown-value {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: pre;
+}
+
+.dropdown-caret {
+    flex-shrink: 0;
+    font-size: 14px;
+    line-height: 1;
+    color: var(--text-dim);
+}
+
+/* The open list sits on the document body, above every dialog and the toast stack (3000). It carries no
+   max-height: placeMenu gives it the room the window really has, so a height set here could only shorten a
+   list that would have fitted. */
+.dropdown-list {
+    position: fixed;
+    z-index: 3100;
+    box-sizing: border-box;
+    width: max-content;
+    max-width: calc(100vw - 16px);
+    margin: 0;
+    padding: 4px 0;
+    list-style: none;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    user-select: none;
+    background-color: var(--bg-elev-2);
+    color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+}
+
+.dropdown-option {
+    padding: 6px 12px;
+    font-size: 13px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+}
+
+/* The pointer moves the keyboard cursor, so one highlight serves both; the current value carries the same
+   accent bar the account picker's current entry does. */
+.dropdown-option.cursor {
+    background-color: var(--bg-elev);
+    outline: 2px solid var(--ring);
+    outline-offset: -2px;
+}
+
+.dropdown-option.selected {
+    box-shadow: inset 2px 0 0 var(--accent);
+}
+
+.dropdown-option[aria-disabled="true"] {
+    color: var(--text-dim);
+    opacity: 0.6;
+    cursor: default;
+}

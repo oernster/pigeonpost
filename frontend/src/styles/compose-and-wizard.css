@@ -65,7 +65,7 @@
 
 /* The send-later row: preset moments, a native date-time field and the Schedule action, shown above
    the send buttons when Send later is pressed. It mirrors the link-row surface. The note states the
-   local-first constraint plainly: a scheduled send fires only while the app runs, or at next launch. */
+   local-first constraint plainly: a scheduled send fires only while the app runs or at next launch. */
 .compose-schedule-row {
     display: flex;
     flex-wrap: wrap;
@@ -284,7 +284,7 @@
     width: 84px;
 }
 
-.field select {
+.field .dropdown {
     flex: 1;
     background-color: var(--bg-elev);
     color: var(--text);
@@ -293,7 +293,7 @@
     padding: 7px 10px;
 }
 
-.field select:focus {
+.field .dropdown:focus {
     outline: none;
     border-color: var(--accent);
 }
