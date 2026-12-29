@@ -859,6 +859,20 @@ accelerators wired from the same definitions they draw.
   from its key.
 - **Costs:** every new control needs its place in the ring.
 
+### Dropdown lists drawn in the page
+
+Every dropdown is PigeonPost's own control with its list drawn inside the
+window. A list the window can hold is always shown whole; only a longer one
+scrolls. A test refuses the web engine's own select control.
+
+- **Rather than:** the engine's select, whose list is a separate window the
+  engine sizes. On Windows it twice came up about two rows tall, for a cause
+  outside the page that was never found.
+- **Gains:** one control draws the lists on every platform; nothing in them
+  depends on a window the app cannot size.
+- **Costs:** the keyboard, placement and accessibility behaviour are
+  PigeonPost's to maintain; a list cannot extend past the window's edge.
+
 ### Closing asks, on Windows; one copy runs
 
 On Windows the close button offers minimise to tray or quit in a dialog of
